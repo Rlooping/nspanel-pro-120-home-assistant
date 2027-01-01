@@ -1,0 +1,1449 @@
+# NSPanel Pro 120 - écran mural Home Assistant
+# Remplacez les noms de capteurs : voir docs/entites.md
+title: NSPanel
+kiosk_mode:
+  hide_header: true
+  hide_sidebar: true
+views:
+  - title: Accueil
+    path: accueil
+    type: panel
+    background: 'radial-gradient(circle at 85% 0%, #24457f 0%, #131f42 45%, #080c1c 100%)'
+    cards:
+      - type: vertical-stack
+        cards:
+          - type: vertical-stack
+            visibility:
+              - condition: state
+                entity: binary_sensor.jardin_personne
+                state_not: 'on'
+              - condition: state
+                entity: input_boolean.nspanel_sonnette
+                state_not: 'on'
+              - condition: or
+                conditions:
+                  - condition: state
+                    entity: schedule.nspanel_nuit
+                    state_not: 'on'
+                  - condition: state
+                    entity: input_boolean.nspanel_reveil
+                    state: 'on'
+            cards:
+              - type: horizontal-stack
+                cards:
+                  - type: custom:mushroom-template-card
+                    primary: '{{ now().strftime(''%H:%M'') }}'
+                    secondary: '{% set j = [''Lundi'',''Mardi'',''Mercredi'',''Jeudi'',''Vendredi'',''Samedi'',''Dimanche''] %}{% set m = [''janvier'',''février'',''mars'',''avril'',''mai'',''juin'',''juillet'',''août'',''septembre'',''octobre'',''novembre'',''décembre''] %}{{ j[now().weekday()] }} {{ now().day }}{{ ''er'' if now().day == 1 }} {{ m[now().month - 1] }}'
+                    tap_action:
+                      action: perform-action
+                      perform_action: cover.close_cover
+                      target:
+                        entity_id:
+                          - cover.volet_hall
+                          - cover.volet_cuisine_rideau
+                          - cover.volet_salon_rideau
+                          - cover.volet_fixe_rideau
+                      confirmation:
+                        title: Volets
+                        text: Fermer les volets Hall, Cuisine, Salon et Fixe ?
+                        confirm_text: Fermer
+                        dismiss_text: Annuler
+                    hold_action:
+                      action: navigate
+                      navigation_path: /nspanel-mural/volets
+                    double_tap_action:
+                      action: none
+                    card_mod:
+                      style: 'ha-card { background: none !important; border: none !important; box-shadow: none !important; color: #fff !important; height: 42vh !important; margin: 11vh 0 0 1.5vw !important; padding: 0 !important; border-radius: 5vh !important; overflow: hidden !important; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; } .container, .row, .content { padding: 0 !important; margin: 0 !important; width: 100%; min-width: 0; height: auto !important; justify-content: center !important; } ha-tile-info { width: 100%; text-align: center; --tile-info-primary-font-size: min(31vh, 17.5vw); --tile-info-primary-line-height: 0.95; --tile-info-secondary-font-size: 6vh; --tile-info-secondary-line-height: 1.1; } [slot="primary"] { display: block; width: 100%; text-align: center; font-size: min(31vh, 17.5vw) !important; line-height: 0.95 !important; font-weight: 700 !important; letter-spacing: -0.04em; color: #fff !important; white-space: nowrap; } [slot="secondary"] { display: block; width: 100%; text-align: center; margin-top: 1.5vh; font-size: 6vh !important; line-height: 1.1 !important; letter-spacing: 0; color: #c9d4ea !important; white-space: nowrap; }/*tempo*/ {% set ok = [''bleu'',''blanc'',''rouge''] %}{% set r = states(''sensor.rte_tempo_couleur_actuelle'') | lower | trim %}{% set c = r if r in ok else states(''sensor.tarif_tempo_couleur'') | lower | trim %}{% set p = states(''sensor.rte_tempo_prochaine_couleur'') | lower | trim %}{% set d = p if p in ok else states(''sensor.tarif_tempo_couleur_demain'') | lower | trim %}{% set bg = {''rouge'':''#d92d3a'',''blanc'':''#ffffff'',''bleu'':''#2f6fe4''} %}{% set fg = {''rouge'':''#ffffff'',''blanc'':''#101828'',''bleu'':''#ffffff''} %}{% if c in [''rouge'',''blanc''] %} [slot="secondary"]::after { content: ''{{ c | capitalize }}''; display: inline-block; margin-left: 1.4vw; padding: 0.8vh 1.5vw; border-radius: 5vh; vertical-align: 0.6vh; font-size: 4.2vh; line-height: 1; font-weight: 700; background: {{ bg[c] }}; color: {{ fg[c] }}; } {% endif %}{% if d in ok %} ha-tile-info { --tile-info-primary-font-size: min(27vh, 15.3vw); } [slot="primary"] { font-size: min(27vh, 15.3vw) !important; } [slot="secondary"] { margin-top: 0.8vh; } ha-card::after { content: ''{{ ''Dès 6 h'' if now().hour < 6 else ''Demain'' }} : {{ d }}''; align-self: center; flex: none; margin-top: 1.2vh; padding: 0.9vh 1.8vw; border-radius: 5vh; font-size: 4.4vh; line-height: 1; font-weight: 700; background: {{ bg[d] }}; color: {{ fg[d] }}; } {% endif %}'
+                  - type: custom:clock-weather-card
+                    entity: weather.maison
+                    sun_entity: sun.sun
+                    weather_icon_type: fill
+                    locale: fr
+                    sections:
+                      header:
+                        animated_icons: true
+                        weather_icon_size: 29vh
+                        rows:
+                          - font_size: 15vh
+                            alignment: center
+                            segments:
+                              - type: weather
+                                attribute: temperature
+                          - font_size: 6vh
+                            alignment: center
+                            segments:
+                              - type: weather
+                      forecast_strip:
+                        hide: true
+                      forecast_list:
+                        hide: true
+                    card_mod:
+                      style: 'ha-card { box-shadow: none !important; color: #fff !important; --primary-text-color: #fff; --secondary-text-color: #aebbd6; overflow: hidden !important; padding: 0 !important; box-sizing: border-box; background: rgba(255,255,255,0.08) !important; border: 1px solid rgba(255,255,255,0.14) !important; border-radius: 5vh !important; height: 42vh !important; margin: 11vh 1.5vw 0 0 !important; display: flex; flex-direction: column; justify-content: center; } .card-content { padding: 0 2vw !important; } ha-card::after { content: "{% set v = state_attr(''weather.maison'',''wind_speed'') %}{% set g = state_attr(''weather.maison'',''wind_gust_speed'') %}{% if v is number %}Vent {{ v | round(0) | int }} km/h{% if g is number and g > v %} · Rafales {{ g | round(0) | int }}{% endif %}{% endif %}"; display: block; text-align: center; white-space: nowrap; font-size: 5vh; line-height: 1.2; color: #c9d4ea; }'
+                    tap_action:
+                      action: navigate
+                      navigation_path: /nspanel-mural/meteo
+              - type: horizontal-stack
+                cards:
+                  - type: markdown
+                    content: |-
+                      {% set v = states('sensor.salon_temperature') %}
+                      <ha-icon icon="mdi:sofa"></ha-icon> Salon
+
+                      # {{ (v | float | round(1) | string).replace('.', ',') if is_number(v) else '--' }}°
+
+                      {% set h = states('sensor.salon_humidity') %}Humidité {{ h | float | round(0) | int if is_number(h) else '--' }} %
+
+                      <a href="/nspanel-mural/ambiances">Ouvrir</a>
+                    card_mod:
+                      style:
+                        ha-markdown $: 'h1 { font-size: min(15vh, 8.4vw) !important; line-height: 1 !important; margin: 0.6vh 0 0 !important; font-weight: 700 !important; letter-spacing: -0.02em; color: #ffc56b !important; white-space: nowrap; } h1 small { font-size: 0.5em !important; font-weight: 500; letter-spacing: 0; } p { margin: 0 !important; line-height: 1.25 !important; font-size: 4.8vh !important; color: #c9d4ea !important; white-space: nowrap; } ha-icon { --mdc-icon-size: 5.4vh; color: #ffc56b; vertical-align: 0.4vh; } a { position: absolute; inset: 0; opacity: 0; z-index: 2; } p:has(a) { height: 0; line-height: 0 !important; font-size: 0 !important; }'
+                        .: 'ha-card { box-shadow: none !important; color: #fff !important; --primary-text-color: #fff; --secondary-text-color: #aebbd6; overflow: hidden !important; padding: 0 !important; box-sizing: border-box; background: rgba(255,255,255,0.08) !important; border: 1px solid rgba(255,255,255,0.14) !important; border-radius: 5vh !important; height: 39vh !important; display: flex; align-items: center; justify-content: center; text-align: center; margin-left: 1.5vw !important; } ha-markdown { padding: 0 !important; width: 100%; } ha-card { position: relative !important; }'
+                  - type: markdown
+                    content: |-
+                      {% macro p(w) %}{% if w >= 1000 %}{{ ('%.1f' | format(w / 1000)).replace('.', ',') }} <small>kW</small>{% else %}{{ w | round(0) | int }} <small>W</small>{% endif %}{% endmacro %}
+                      <ha-icon icon="mdi:solar-power-variant"></ha-icon> Solaire
+
+                      # {{ p(states('sensor.solaire_puissance') | float(0)) }}
+
+                      Production
+
+                      <a href="/nspanel-mural/conso">Ouvrir</a>
+                    card_mod:
+                      style:
+                        ha-markdown $: 'h1 { font-size: min(15vh, 8.4vw) !important; line-height: 1 !important; margin: 0.6vh 0 0 !important; font-weight: 700 !important; letter-spacing: -0.02em; color: #ffe066 !important; white-space: nowrap; } h1 small { font-size: 0.5em !important; font-weight: 500; letter-spacing: 0; } p { margin: 0 !important; line-height: 1.25 !important; font-size: 4.8vh !important; color: #c9d4ea !important; white-space: nowrap; } ha-icon { --mdc-icon-size: 5.4vh; color: #ffe066; vertical-align: 0.4vh; } a { position: absolute; inset: 0; opacity: 0; z-index: 2; } p:has(a) { height: 0; line-height: 0 !important; font-size: 0 !important; }'
+                        .: 'ha-card { box-shadow: none !important; color: #fff !important; --primary-text-color: #fff; --secondary-text-color: #aebbd6; overflow: hidden !important; padding: 0 !important; box-sizing: border-box; background: rgba(255,255,255,0.08) !important; border: 1px solid rgba(255,255,255,0.14) !important; border-radius: 5vh !important; height: 39vh !important; display: flex; align-items: center; justify-content: center; text-align: center;  } ha-markdown { padding: 0 !important; width: 100%; } ha-card { position: relative !important; }'
+                    visibility:
+                      - condition: numeric_state
+                        entity: sensor.solaire_puissance
+                        above: 0
+                  - type: markdown
+                    content: |-
+                      {% macro p(w) %}{% if w >= 1000 %}{{ ('%.1f' | format(w / 1000)).replace('.', ',') }} <small>kW</small>{% else %}{{ w | round(0) | int }} <small>W</small>{% endif %}{% endmacro %}
+                      <ha-icon icon="mdi:car-electric"></ha-icon> Voiture
+
+                      # {{ p(states('sensor.voiture_puissance') | float(0)) }}
+
+                      En charge
+
+                      <a href="/nspanel-mural/conso">Ouvrir</a>
+                    card_mod:
+                      style:
+                        ha-markdown $: 'h1 { font-size: min(15vh, 8.4vw) !important; line-height: 1 !important; margin: 0.6vh 0 0 !important; font-weight: 700 !important; letter-spacing: -0.02em; color: #7cc4ff !important; white-space: nowrap; } h1 small { font-size: 0.5em !important; font-weight: 500; letter-spacing: 0; } p { margin: 0 !important; line-height: 1.25 !important; font-size: 4.8vh !important; color: #c9d4ea !important; white-space: nowrap; } ha-icon { --mdc-icon-size: 5.4vh; color: #7cc4ff; vertical-align: 0.4vh; } a { position: absolute; inset: 0; opacity: 0; z-index: 2; } p:has(a) { height: 0; line-height: 0 !important; font-size: 0 !important; }'
+                        .: 'ha-card { box-shadow: none !important; color: #fff !important; --primary-text-color: #fff; --secondary-text-color: #aebbd6; overflow: hidden !important; padding: 0 !important; box-sizing: border-box; background: rgba(255,255,255,0.08) !important; border: 1px solid rgba(255,255,255,0.14) !important; border-radius: 5vh !important; height: 39vh !important; display: flex; align-items: center; justify-content: center; text-align: center;  } ha-markdown { padding: 0 !important; width: 100%; } ha-card { position: relative !important; }'
+                    visibility:
+                      - condition: numeric_state
+                        entity: sensor.voiture_puissance
+                        above: 499.9
+                  - type: markdown
+                    content: |-
+                      {% macro p(w) %}{% if w >= 1000 %}{{ ('%.1f' | format(w / 1000)).replace('.', ',') }} <small>kW</small>{% else %}{{ w | round(0) | int }} <small>W</small>{% endif %}{% endmacro %}{% set g = states('sensor.reseau_puissance') %}{% set w = [g | float(0) + states('sensor.solaire_puissance') | float(0) + states('sensor.solarflow_2400_ac_output_home_power') | float(0) - states('sensor.solarflow_2400_ac_grid_input_power') | float(0), 0] | max %}
+                      <ha-icon icon="mdi:home-lightning-bolt"></ha-icon> Maison
+
+                      # {% if is_number(g) %}{{ p(w) }}{% else %}--{% endif %}
+
+                      {% set n = states('sensor.solarflow_2400_ac_electric_level') %}{% set s = states('sensor.solarflow_2400_ac_output_home_power') | float(0) %}{% set e = states('sensor.solarflow_2400_ac_grid_input_power') | float(0) %}{% if is_number(n) %}<b>{{ n | float | round(0) | int }} %</b>{% if s >= 20 %} <ha-icon icon="mdi:arrow-down-bold"></ha-icon>{{ p(s) | replace('<small>','') | replace('</small>','') }}{% elif e >= 20 %} <ha-icon icon="mdi:arrow-up-bold"></ha-icon>{{ p(e) | replace('<small>','') | replace('</small>','') }}{% endif %}{% else %}Batterie --{% endif %}
+
+                      <a href="/nspanel-mural/conso">Ouvrir</a>
+                    card_mod:
+                      style:
+                        ha-markdown $: 'h1 { font-size: min(15vh, 8.4vw) !important; line-height: 1 !important; margin: 0.6vh 0 0 !important; font-weight: 700 !important; letter-spacing: -0.02em; color: #6fe3b1 !important; white-space: nowrap; } h1 small { font-size: 0.5em !important; font-weight: 500; letter-spacing: 0; } p { margin: 0 !important; line-height: 1.25 !important; font-size: 4.8vh !important; color: #c9d4ea !important; white-space: nowrap; } ha-icon { --mdc-icon-size: 5.4vh; color: #6fe3b1; vertical-align: 0.4vh; } a { position: absolute; inset: 0; opacity: 0; z-index: 2; } p:has(a) { height: 0; line-height: 0 !important; font-size: 0 !important; }/*bat*/ {% set n = states(''sensor.solarflow_2400_ac_electric_level'') %}{% set lv = n | float(0) %} p b { position: relative; display: inline-block; box-sizing: border-box; width: 14.5vh; height: 6.4vh; line-height: 5.6vh; border: 0.4vh solid #dfe7f7; border-radius: 1.4vh; margin-right: 1.6vh; vertical-align: middle; text-align: center; font-size: 4.2vh; font-weight: 700; color: #fff; text-shadow: 0 0 0.8vh rgba(0,0,0,0.75); background: linear-gradient(90deg, #22b866 {{ lv }}%, rgba(255,255,255,0.06) {{ lv }}%); } p b::after { content: ''''; position: absolute; right: -1.3vh; top: 1.5vh; width: 0.9vh; height: 2.6vh; border-radius: 0 0.6vh 0.6vh 0; background: #dfe7f7; } ha-icon[icon="mdi:arrow-up-bold"] { --mdc-icon-size: 5.2vh; color: #3ddc84; } ha-icon[icon="mdi:arrow-down-bold"] { --mdc-icon-size: 5.2vh; color: #ffb454; }'
+                        .: 'ha-card { box-shadow: none !important; color: #fff !important; --primary-text-color: #fff; --secondary-text-color: #aebbd6; overflow: hidden !important; padding: 0 !important; box-sizing: border-box; background: rgba(255,255,255,0.08) !important; border: 1px solid rgba(255,255,255,0.14) !important; border-radius: 5vh !important; height: 39vh !important; display: flex; align-items: center; justify-content: center; text-align: center; margin-right: 1.5vw !important; } ha-markdown { padding: 0 !important; width: 100%; } ha-card { position: relative !important; }'
+          - type: vertical-stack
+            visibility:
+              - condition: state
+                entity: binary_sensor.jardin_personne
+                state: 'on'
+              - condition: state
+                entity: input_boolean.nspanel_sonnette
+                state_not: 'on'
+            cards:
+              - type: horizontal-stack
+                cards:
+                  - type: custom:mushroom-template-card
+                    primary: Quelqu'un au jardin
+                    icon: mdi:account-alert
+                    color: white
+                    tap_action:
+                      action: navigate
+                      navigation_path: /nspanel-mural/jardin
+                    card_mod:
+                      style: 'ha-card { box-shadow: none !important; color: #fff !important; --primary-text-color: #fff; --secondary-text-color: #c9d4ea; box-sizing: border-box; overflow: hidden !important; border-radius: 4vh !important; display: flex; flex-direction: column; justify-content: center; height: 14vh !important; margin: 10vh 0 0 1.5vw !important; background: #c77a1e !important; border: 1px solid rgba(255,255,255,0.14) !important; } .content { justify-content: flex-start !important; } ha-tile-icon { --tile-icon-size: 9vh; --mdc-icon-size: 6vh; } [slot="primary"] { font-size: 6vh !important; line-height: 1.1 !important; font-weight: 600 !important; color: #fff !important; } [slot="secondary"] { font-size: 4vh !important; line-height: 1.2 !important; color: #dbe4f5 !important; white-space: normal; }'
+                  - type: custom:mushroom-template-card
+                    primary: Éclairer
+                    secondary: ''
+                    icon: mdi:spotlight-beam
+                    color: '{{ ''amber'' if is_state(''light.jardin_floodlight_timed'',''on'') else ''white'' }}'
+                    multiline_secondary: true
+                    tap_action:
+                      action: perform-action
+                      perform_action: light.toggle
+                      target:
+                        entity_id: light.jardin_floodlight_timed
+                    hold_action:
+                      action: none
+                    double_tap_action:
+                      action: none
+                    card_mod:
+                      style: 'ha-card { box-shadow: none !important; color: #fff !important; --primary-text-color: #fff; --secondary-text-color: #c9d4ea; box-sizing: border-box; overflow: hidden !important; border-radius: 4vh !important; display: flex; flex-direction: column; justify-content: center; height: 14vh !important; margin: 10vh 1.5vw 0 0 !important; background: rgba(255,255,255,0.08) !important; border: 1px solid rgba(255,255,255,0.14) !important; } .content { justify-content: flex-start !important; } ha-tile-icon { --tile-icon-size: 9vh; --mdc-icon-size: 6vh; } [slot="primary"] { font-size: 6vh !important; line-height: 1.1 !important; font-weight: 600 !important; color: #fff !important; } [slot="secondary"] { font-size: 4vh !important; line-height: 1.2 !important; color: #dbe4f5 !important; white-space: normal; }'
+              - type: picture-entity
+                entity: camera.jardin
+                camera_image: camera.jardin_sd_stream
+                camera_view: live
+                show_name: false
+                show_state: false
+                tap_action:
+                  action: none
+                hold_action:
+                  action: none
+                fit_mode: cover
+                card_mod:
+                  style: 'ha-card { height: 70vh !important; margin: 0 1.5vw !important; border-radius: 4vh !important; overflow: hidden !important; border: none !important; background: #0b1020 !important; } hui-image { height: 100% !important; }'
+          - type: vertical-stack
+            visibility:
+              - condition: state
+                entity: input_boolean.nspanel_sonnette
+                state: 'on'
+            cards:
+              - type: picture-entity
+                entity: camera.entree_sonnette
+                camera_image: camera.entree_sonnette
+                camera_view: live
+                show_name: false
+                show_state: false
+                tap_action:
+                  action: none
+                hold_action:
+                  action: none
+                fit_mode: contain
+                card_mod:
+                  style:
+                    .: 'ha-card { height: calc(100vh - 18px) !important; margin: 0 !important; border: none !important; border-radius: 0 !important; overflow: hidden !important; background: #080c1c !important; --card-background-color: #080c1c; --secondary-background-color: #080c1c; --primary-background-color: #080c1c;  } hui-image { display: block; height: 100% !important; }'
+                    hui-image $: '.container, div, ha-camera-stream { height: 100% !important; background-color: #080c1c !important; }'
+                    hui-image $ ha-camera-stream $: 'ha-web-rtc-player, ha-hls-player, img { display: block; height: 100% !important; width: 100% !important; object-fit: contain !important; object-position: left center !important; }'
+                    hui-image $ ha-camera-stream $ ha-web-rtc-player $: 'video { width: 100% !important; height: 100% !important; max-height: 100vh !important; object-fit: contain !important; object-position: left center !important; background: #080c1c; }'
+              - type: custom:mushroom-template-card
+                primary: On sonne !
+                icon: mdi:doorbell-video
+                color: white
+                tap_action:
+                  action: none
+                card_mod:
+                  style: 'ha-card { box-shadow: none !important; color: #fff !important; --primary-text-color: #fff; --secondary-text-color: #c9d4ea; box-sizing: border-box; overflow: hidden !important; border-radius: 4vh !important; display: flex; flex-direction: column; justify-content: center; height: 42vh !important; margin: -88vh 0 0 76vw !important; background: #c77a1e !important; border: 1px solid rgba(255,255,255,0.14) !important; } .content { justify-content: flex-start !important; } ha-tile-icon { --tile-icon-size: 9vh; --mdc-icon-size: 6vh; } [slot="primary"] { font-size: 6vh !important; line-height: 1.1 !important; font-weight: 600 !important; color: #fff !important; } [slot="secondary"] { font-size: 4vh !important; line-height: 1.2 !important; color: #dbe4f5 !important; white-space: normal; }/*cote*/ ha-card { width: 22.5vw !important; position: relative !important; z-index: 3; } .content { flex-direction: column !important; justify-content: center !important; } [slot="primary"] { text-align: center; white-space: normal !important; font-size: 7vh !important; } ha-tile-icon { --tile-icon-size: 14vh !important; --mdc-icon-size: 10vh !important; }'
+              - type: custom:mushroom-template-card
+                primary: Fermer
+                secondary: ''
+                icon: mdi:close
+                color: white
+                multiline_secondary: true
+                tap_action:
+                  action: perform-action
+                  perform_action: input_boolean.turn_off
+                  target:
+                    entity_id: input_boolean.nspanel_sonnette
+                hold_action:
+                  action: none
+                double_tap_action:
+                  action: none
+                card_mod:
+                  style: 'ha-card { box-shadow: none !important; color: #fff !important; --primary-text-color: #fff; --secondary-text-color: #c9d4ea; box-sizing: border-box; overflow: hidden !important; border-radius: 4vh !important; display: flex; flex-direction: column; justify-content: center; height: 30vh !important; margin: -44vh 0 0 76vw !important; background: rgba(255,255,255,0.08) !important; border: 1px solid rgba(255,255,255,0.14) !important; } .content { justify-content: flex-start !important; } ha-tile-icon { --tile-icon-size: 9vh; --mdc-icon-size: 6vh; } [slot="primary"] { font-size: 6vh !important; line-height: 1.1 !important; font-weight: 600 !important; color: #fff !important; } [slot="secondary"] { font-size: 4vh !important; line-height: 1.2 !important; color: #dbe4f5 !important; white-space: normal; }/*cote*/ ha-card { width: 22.5vw !important; position: relative !important; z-index: 3; } .content { flex-direction: column !important; justify-content: center !important; } [slot="primary"] { text-align: center; white-space: normal !important; font-size: 7vh !important; } ha-tile-icon { --tile-icon-size: 14vh !important; --mdc-icon-size: 10vh !important; }'
+          - type: vertical-stack
+            visibility:
+              - condition: state
+                entity: binary_sensor.jardin_personne
+                state_not: 'on'
+              - condition: state
+                entity: input_boolean.nspanel_sonnette
+                state_not: 'on'
+              - condition: state
+                entity: schedule.nspanel_nuit
+                state: 'on'
+              - condition: state
+                entity: input_boolean.nspanel_reveil
+                state_not: 'on'
+            cards:
+              - type: custom:mushroom-template-card
+                primary: '{{ now().strftime(''%H:%M'') }}'
+                secondary: '{% set j = [''Lundi'',''Mardi'',''Mercredi'',''Jeudi'',''Vendredi'',''Samedi'',''Dimanche''] %}{% set m = [''janvier'',''février'',''mars'',''avril'',''mai'',''juin'',''juillet'',''août'',''septembre'',''octobre'',''novembre'',''décembre''] %}{{ j[now().weekday()] }} {{ now().day }}{{ ''er'' if now().day == 1 }} {{ m[now().month - 1] }}'
+                tap_action:
+                  action: perform-action
+                  perform_action: input_boolean.turn_on
+                  target:
+                    entity_id: input_boolean.nspanel_reveil
+                hold_action:
+                  action: none
+                double_tap_action:
+                  action: none
+                card_mod:
+                  style: 'ha-card { background: #000 !important; border: none !important; box-shadow: none !important; color: #fff !important; height: 100vh !important; margin: 0 !important; padding: 0 !important; border-radius: 0 !important; overflow: hidden !important; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; } .container, .row, .content { padding: 0 !important; margin: 0 !important; width: 100%; min-width: 0; height: auto !important; justify-content: center !important; } ha-tile-info { width: 100%; text-align: center; --tile-info-primary-font-size: min(46vh, 27vw); --tile-info-primary-line-height: 0.95; --tile-info-secondary-font-size: 6vh; --tile-info-secondary-line-height: 1.1; } [slot="primary"] { display: block; width: 100%; text-align: center; font-size: min(46vh, 27vw) !important; line-height: 0.95 !important; font-weight: 700 !important; letter-spacing: -0.04em; color: #4a4f58 !important; white-space: nowrap; } [slot="secondary"] { display: block; width: 100%; text-align: center; margin-top: 1.5vh; font-size: 6vh !important; line-height: 1.1 !important; letter-spacing: 0; color: #3a3f47 !important; white-space: nowrap; }'
+  - title: Météo
+    path: meteo
+    type: panel
+    background: 'radial-gradient(circle at 85% 0%, #24457f 0%, #131f42 45%, #080c1c 100%)'
+    cards:
+      - type: vertical-stack
+        cards:
+          - type: horizontal-stack
+            cards:
+              - type: custom:mushroom-template-card
+                primary: Retour
+                icon: mdi:arrow-left
+                color: white
+                tap_action:
+                  action: navigate
+                  navigation_path: /nspanel-mural/accueil
+                hold_action:
+                  action: none
+                double_tap_action:
+                  action: none
+                card_mod:
+                  style: 'ha-card { box-shadow: none !important; color: #fff !important; --primary-text-color: #fff; --secondary-text-color: #c9d4ea; box-sizing: border-box; background: rgba(255,255,255,0.08) !important; border: 1px solid rgba(255,255,255,0.14) !important; overflow: hidden !important; height: 14vh !important; margin: 10vh 0 0 1.5vw !important; border-radius: 4vh !important; display: flex; flex-direction: column; justify-content: center; } [slot="primary"] { font-size: 6vh !important; line-height: 1.1 !important; font-weight: 600 !important; color: #fff !important; }'
+              - type: markdown
+                content: |-
+                  {% set t = state_attr('weather.maison','temperature') %}{% set v = state_attr('weather.maison','wind_speed') %}{% set h = state_attr('weather.maison','humidity') %}
+                  # {{ t | round(0) | int if t is number else '--' }}° à la maison
+
+                  Vent {{ v | round(0) | int if v is number else '--' }} km/h{% set g = state_attr('weather.maison','wind_gust_speed') %}{% if g is number and v is number and g > v %} · Rafales {{ g | round(0) | int }}{% endif %} · Humidité {{ h | round(0) | int if h is number else '--' }} %
+                card_mod:
+                  style:
+                    ha-markdown $: 'h1 { font-size: 7vh !important; line-height: 1.05 !important; margin: 0 !important; font-weight: 700 !important; color: #fff !important; white-space: nowrap; } p { margin: 0.5vh 0 0 !important; font-size: 4.2vh !important; line-height: 1.15 !important; color: #c9d4ea !important; white-space: nowrap; }'
+                    .: 'ha-card { background: none !important; border: none !important; box-shadow: none !important; height: 14vh !important; margin: 10vh 1.5vw 0 0 !important; padding: 0 !important; display: flex; align-items: center; justify-content: flex-end; text-align: right; } ha-markdown { padding: 0 !important; }'
+          - type: custom:clock-weather-card
+            entity: weather.maison
+            sun_entity: sun.sun
+            weather_icon_type: fill
+            locale: fr
+            tap_action:
+              action: none
+            sections:
+              header:
+                hide: true
+              forecast_strip:
+                forecast_type: hourly
+                count: 8
+                animated_icons: false
+                hide_sunrise_sunset: true
+                time_pattern: H'h'
+              forecast_list:
+                forecast_type: daily
+                count: 5
+                row_height: 8.8vh
+                animated_icons: true
+            card_mod:
+              style: 'ha-card { box-shadow: none !important; color: #fff !important; --primary-text-color: #fff; --secondary-text-color: #c9d4ea; box-sizing: border-box; background: rgba(255,255,255,0.08) !important; border: 1px solid rgba(255,255,255,0.14) !important; overflow: hidden !important; height: 70vh !important; margin: 0 1.5vw !important; border-radius: 5vh !important; } ha-card { --cwc-strip-icon-size: 9vh; } .card-content { padding: 2vh 2vw !important; } .strip { font-size: 4.6vh !important; overflow: hidden !important; } clock-weather-card-forecast-list, clock-weather-card-forecast-list .rows, clock-weather-card-forecast-list-item { font-size: 4.6vh !important; }'
+  - title: Consommation
+    path: conso
+    type: panel
+    background: 'radial-gradient(circle at 85% 0%, #24457f 0%, #131f42 45%, #080c1c 100%)'
+    cards:
+      - type: vertical-stack
+        cards:
+          - type: horizontal-stack
+            cards:
+              - type: custom:mushroom-template-card
+                primary: Retour
+                secondary: ''
+                icon: mdi:arrow-left
+                color: white
+                multiline_secondary: true
+                tap_action:
+                  action: navigate
+                  navigation_path: /nspanel-mural/accueil
+                hold_action:
+                  action: none
+                double_tap_action:
+                  action: none
+                card_mod:
+                  style: 'ha-card { box-shadow: none !important; color: #fff !important; --primary-text-color: #fff; --secondary-text-color: #c9d4ea; box-sizing: border-box; overflow: hidden !important; border-radius: 4vh !important; display: flex; flex-direction: column; justify-content: center; height: 14vh !important; margin: 10vh 0 0 1.5vw !important; background: rgba(255,255,255,0.08) !important; border: 1px solid rgba(255,255,255,0.14) !important; } .content { justify-content: flex-start !important; } ha-tile-icon { --tile-icon-size: 9vh; --mdc-icon-size: 6vh; } [slot="primary"] { font-size: 6vh !important; line-height: 1.1 !important; font-weight: 600 !important; color: #fff !important; } [slot="secondary"] { font-size: 4vh !important; line-height: 1.2 !important; color: #dbe4f5 !important; white-space: normal; }'
+              - type: custom:mushroom-template-card
+                primary: Jour
+                secondary: ''
+                icon: ''
+                color: white
+                multiline_secondary: true
+                tap_action:
+                  action: navigate
+                  navigation_path: /nspanel-mural/conso
+                hold_action:
+                  action: none
+                double_tap_action:
+                  action: none
+                card_mod:
+                  style: 'ha-card { box-shadow: none !important; color: #fff !important; --primary-text-color: #fff; --secondary-text-color: #c9d4ea; box-sizing: border-box; overflow: hidden !important; border-radius: 4vh !important; display: flex; flex-direction: column; justify-content: center; height: 14vh !important; margin: 10vh 0 0 0 !important; background: rgba(255,255,255,0.28) !important; border: 1px solid rgba(255,255,255,0.14) !important; } .content { justify-content: center !important; } ha-tile-icon { --tile-icon-size: 9vh; --mdc-icon-size: 6vh; } [slot="primary"] { font-size: 6vh !important; line-height: 1.1 !important; font-weight: 600 !important; color: #fff !important; } [slot="secondary"] { font-size: 4vh !important; line-height: 1.2 !important; color: #dbe4f5 !important; white-space: normal; } ha-tile-info { width: 100%; text-align: center; } [slot="primary"] { display: block; width: 100%; text-align: center; }'
+              - type: custom:mushroom-template-card
+                primary: 7 jours
+                secondary: ''
+                icon: ''
+                color: white
+                multiline_secondary: true
+                tap_action:
+                  action: navigate
+                  navigation_path: /nspanel-mural/conso7
+                hold_action:
+                  action: none
+                double_tap_action:
+                  action: none
+                card_mod:
+                  style: 'ha-card { box-shadow: none !important; color: #fff !important; --primary-text-color: #fff; --secondary-text-color: #c9d4ea; box-sizing: border-box; overflow: hidden !important; border-radius: 4vh !important; display: flex; flex-direction: column; justify-content: center; height: 14vh !important; margin: 10vh 0 0 0 !important; background: rgba(255,255,255,0.08) !important; border: 1px solid rgba(255,255,255,0.14) !important; } .content { justify-content: center !important; } ha-tile-icon { --tile-icon-size: 9vh; --mdc-icon-size: 6vh; } [slot="primary"] { font-size: 6vh !important; line-height: 1.1 !important; font-weight: 600 !important; color: #fff !important; } [slot="secondary"] { font-size: 4vh !important; line-height: 1.2 !important; color: #dbe4f5 !important; white-space: normal; } ha-tile-info { width: 100%; text-align: center; } [slot="primary"] { display: block; width: 100%; text-align: center; }'
+              - type: custom:mushroom-template-card
+                primary: Mois
+                secondary: ''
+                icon: ''
+                color: white
+                multiline_secondary: true
+                tap_action:
+                  action: navigate
+                  navigation_path: /nspanel-mural/conso-mois
+                hold_action:
+                  action: none
+                double_tap_action:
+                  action: none
+                card_mod:
+                  style: 'ha-card { box-shadow: none !important; color: #fff !important; --primary-text-color: #fff; --secondary-text-color: #c9d4ea; box-sizing: border-box; overflow: hidden !important; border-radius: 4vh !important; display: flex; flex-direction: column; justify-content: center; height: 14vh !important; margin: 10vh 1.5vw 0 0 !important; background: rgba(255,255,255,0.08) !important; border: 1px solid rgba(255,255,255,0.14) !important; } .content { justify-content: center !important; } ha-tile-icon { --tile-icon-size: 9vh; --mdc-icon-size: 6vh; } [slot="primary"] { font-size: 6vh !important; line-height: 1.1 !important; font-weight: 600 !important; color: #fff !important; } [slot="secondary"] { font-size: 4vh !important; line-height: 1.2 !important; color: #dbe4f5 !important; white-space: normal; } ha-tile-info { width: 100%; text-align: center; } [slot="primary"] { display: block; width: 100%; text-align: center; }'
+          - type: horizontal-stack
+            cards:
+              - type: markdown
+                content: |-
+                  {% set k = states('sensor.nspanel_jour_reseau') %}{% set v = states('sensor.nspanel_jour_cout') %}{% set f = 1 if 'kWh' == 'kWh' else 0.001 %}Total{% if is_number(k) %} · {{ ('%.1f' | format(k | float * f)).replace('.', ',') }} kWh{% endif %}
+
+                  # {% if is_number(v) %}{{ ('%.2f' | format(v | float)).replace('.', ',') }}{% else %}--{% endif %} <small>€</small>
+                card_mod:
+                  style:
+                    ha-markdown $: ' p { margin: 0 !important; font-size: 4.2vh !important; line-height: 1.2 !important; color: #c9d4ea !important; white-space: nowrap; } h1 { margin: 1.5vh 0 0 !important; font-size: 8.6vh !important; line-height: 1 !important; font-weight: 700 !important; white-space: nowrap; color: #6fe3b1 !important; } h1 small { font-size: 4.4vh !important; font-weight: 500; }'
+                    .: 'ha-card { box-shadow: none !important; box-sizing: border-box; overflow: hidden !important; height: 19vh !important; margin: 0 0 0 1.5vw !important; padding: 0 2vw !important; border-radius: 4vh !important; background: rgba(255,255,255,0.08) !important; border: 1px solid rgba(255,255,255,0.14) !important; display: flex; align-items: center; } ha-markdown { padding: 0 !important; width: 100%; }'
+              - type: markdown
+                content: |-
+                  {% set k = states('sensor.nspanel_jour_voiture') %}{% set v = states('sensor.nspanel_jour_cout_voiture') %}Voiture{% if is_number(k) %} · {{ ('%.1f' | format(k | float)).replace('.', ',') }} kWh{% endif %}
+
+                  # {% if is_number(v) %}{{ ('%.2f' | format(v | float)).replace('.', ',') }}{% else %}--{% endif %} <small>€</small>
+                card_mod:
+                  style:
+                    ha-markdown $: ' p { margin: 0 !important; font-size: 4.2vh !important; line-height: 1.2 !important; color: #c9d4ea !important; white-space: nowrap; } h1 { margin: 1.5vh 0 0 !important; font-size: 8.6vh !important; line-height: 1 !important; font-weight: 700 !important; white-space: nowrap; color: #7cc4ff !important; } h1 small { font-size: 4.4vh !important; font-weight: 500; }'
+                    .: 'ha-card { box-shadow: none !important; box-sizing: border-box; overflow: hidden !important; height: 19vh !important; margin: 0 0 0 0 !important; padding: 0 2vw !important; border-radius: 4vh !important; background: rgba(255,255,255,0.08) !important; border: 1px solid rgba(255,255,255,0.14) !important; display: flex; align-items: center; } ha-markdown { padding: 0 !important; width: 100%; }'
+              - type: markdown
+                content: |-
+                  {% set w = states('sensor.solaire_production_aujourd_hui') %}{% set u = state_attr('sensor.solaire_production_aujourd_hui','unit_of_measurement') %}{% set v = states('sensor.nspanel_jour_solaire') %}Solaire{% if is_number(w) %}{% set h = w | float * (1000 if u == 'kWh' else 1) %} · {% if h >= 1000 %}{{ ('%.1f' | format(h / 1000)).replace('.', ',') }} kWh{% else %}{{ h | round(0) | int }} Wh{% endif %}{% endif %}
+
+                  # {% if is_number(v) %}−{{ ('%.2f' | format(v | float)).replace('.', ',') }}{% else %}--{% endif %} <small>€</small>
+                card_mod:
+                  style:
+                    ha-markdown $: ' p { margin: 0 !important; font-size: 4.2vh !important; line-height: 1.2 !important; color: #c9d4ea !important; white-space: nowrap; } h1 { margin: 1.5vh 0 0 !important; font-size: 8.6vh !important; line-height: 1 !important; font-weight: 700 !important; white-space: nowrap; color: #ffe066 !important; } h1 small { font-size: 4.4vh !important; font-weight: 500; }'
+                    .: 'ha-card { box-shadow: none !important; box-sizing: border-box; overflow: hidden !important; height: 19vh !important; margin: 0 0 0 0 !important; padding: 0 2vw !important; border-radius: 4vh !important; background: rgba(255,255,255,0.08) !important; border: 1px solid rgba(255,255,255,0.14) !important; display: flex; align-items: center; } ha-markdown { padding: 0 !important; width: 100%; }'
+              - type: markdown
+                content: |-
+                  {% set c = states('sensor.rte_tempo_couleur_actuelle') | lower | trim %}{% set p = states('sensor.prix_tempo_reel') %}Tempo {{ c if c in ['bleu','blanc','rouge'] else '' }} · {{ 'HC' if is_state('binary_sensor.rte_tempo_heures_creuses','on') else 'HP' }}
+
+                  # {% if is_number(p) %}{{ ('%.1f' | format(p | float * 100)).replace('.', ',') }}{% else %}--{% endif %} <small>c€/kWh</small>
+                card_mod:
+                  style:
+                    ha-markdown $: '{% set c = states(''sensor.rte_tempo_couleur_actuelle'') | lower | trim %} p { margin: 0 !important; font-size: 4.2vh !important; line-height: 1.2 !important; color: #c9d4ea !important; white-space: nowrap; } h1 { margin: 1.5vh 0 0 !important; font-size: 8.6vh !important; line-height: 1 !important; font-weight: 700 !important; white-space: nowrap; color: {{ {''rouge'':''#ff6b74'',''blanc'':''#ffffff''}.get(c,''#7ab8ff'') }} !important; } h1 small { font-size: 4.4vh !important; font-weight: 500; }'
+                    .: 'ha-card { box-shadow: none !important; box-sizing: border-box; overflow: hidden !important; height: 19vh !important; margin-right: 1.5vw !important; padding: 0 2vw !important; border-radius: 4vh !important; background: rgba(255,255,255,0.08) !important; border: 1px solid rgba(255,255,255,0.14) !important; display: flex; align-items: center; } ha-markdown { padding: 0 !important; width: 100%; }'
+          - type: horizontal-stack
+            cards:
+              - type: energy-sankey
+                layout: horizontal
+                group_by_floor: false
+                group_by_area: false
+                card_mod:
+                  style: 'ha-card { box-shadow: none !important; color: #101828 !important; --primary-text-color: #101828; --secondary-text-color: #344054; box-sizing: border-box; overflow: hidden !important; border-radius: 4vh !important; display: flex; flex-direction: column; justify-content: center; height: 49vh !important; margin: 0 0 0 1.5vw !important; background: #e9edf4 !important; border: 1px solid rgba(255,255,255,0.14) !important; --divider-color: rgba(16,24,40,0.15); } ha-card { justify-content: flex-start !important; --chart-max-height: 29vh; } .card-content, .content { padding: 2vh 1vw !important; height: 100%; box-sizing: border-box; } statistics-graph-chart, statistics-chart, ha-chart-base { --chart-max-height: 29vh; }/*jr*/ ha-card { --card-background-color: #e9edf4; --ha-card-background: #e9edf4; } .card-content, .content { padding: 1vh 1vw !important; }'
+              - type: energy-devices-detail-graph
+                card_mod:
+                  style: 'ha-card { box-shadow: none !important; color: #101828 !important; --primary-text-color: #101828; --secondary-text-color: #344054; box-sizing: border-box; overflow: hidden !important; border-radius: 4vh !important; display: flex; flex-direction: column; justify-content: center; height: 49vh !important; margin: 0 1.5vw 0 0 !important; background: #e9edf4 !important; border: 1px solid rgba(255,255,255,0.14) !important; --divider-color: rgba(16,24,40,0.15); } ha-card { justify-content: flex-start !important; --chart-max-height: 29vh; } .card-content, .content { padding: 2vh 1vw !important; height: 100%; box-sizing: border-box; } statistics-graph-chart, statistics-chart, ha-chart-base { --chart-max-height: 29vh; }/*jr*/ ha-card { --card-background-color: #e9edf4; --ha-card-background: #e9edf4; } .card-content, .content { padding: 1vh 1vw !important; }'
+  - title: 7 jours
+    path: conso7
+    type: panel
+    background: 'radial-gradient(circle at 85% 0%, #24457f 0%, #131f42 45%, #080c1c 100%)'
+    cards:
+      - type: vertical-stack
+        cards:
+          - type: horizontal-stack
+            cards:
+              - type: custom:mushroom-template-card
+                primary: Retour
+                secondary: ''
+                icon: mdi:arrow-left
+                color: white
+                multiline_secondary: true
+                tap_action:
+                  action: navigate
+                  navigation_path: /nspanel-mural/accueil
+                hold_action:
+                  action: none
+                double_tap_action:
+                  action: none
+                card_mod:
+                  style: 'ha-card { box-shadow: none !important; color: #fff !important; --primary-text-color: #fff; --secondary-text-color: #c9d4ea; box-sizing: border-box; overflow: hidden !important; border-radius: 4vh !important; display: flex; flex-direction: column; justify-content: center; height: 14vh !important; margin: 10vh 0 0 1.5vw !important; background: rgba(255,255,255,0.08) !important; border: 1px solid rgba(255,255,255,0.14) !important; } .content { justify-content: flex-start !important; } ha-tile-icon { --tile-icon-size: 9vh; --mdc-icon-size: 6vh; } [slot="primary"] { font-size: 6vh !important; line-height: 1.1 !important; font-weight: 600 !important; color: #fff !important; } [slot="secondary"] { font-size: 4vh !important; line-height: 1.2 !important; color: #dbe4f5 !important; white-space: normal; }'
+              - type: custom:mushroom-template-card
+                primary: Jour
+                secondary: ''
+                icon: ''
+                color: white
+                multiline_secondary: true
+                tap_action:
+                  action: navigate
+                  navigation_path: /nspanel-mural/conso
+                hold_action:
+                  action: none
+                double_tap_action:
+                  action: none
+                card_mod:
+                  style: 'ha-card { box-shadow: none !important; color: #fff !important; --primary-text-color: #fff; --secondary-text-color: #c9d4ea; box-sizing: border-box; overflow: hidden !important; border-radius: 4vh !important; display: flex; flex-direction: column; justify-content: center; height: 14vh !important; margin: 10vh 0 0 0 !important; background: rgba(255,255,255,0.08) !important; border: 1px solid rgba(255,255,255,0.14) !important; } .content { justify-content: center !important; } ha-tile-icon { --tile-icon-size: 9vh; --mdc-icon-size: 6vh; } [slot="primary"] { font-size: 6vh !important; line-height: 1.1 !important; font-weight: 600 !important; color: #fff !important; } [slot="secondary"] { font-size: 4vh !important; line-height: 1.2 !important; color: #dbe4f5 !important; white-space: normal; } ha-tile-info { width: 100%; text-align: center; } [slot="primary"] { display: block; width: 100%; text-align: center; }'
+              - type: custom:mushroom-template-card
+                primary: 7 jours
+                secondary: ''
+                icon: ''
+                color: white
+                multiline_secondary: true
+                tap_action:
+                  action: navigate
+                  navigation_path: /nspanel-mural/conso7
+                hold_action:
+                  action: none
+                double_tap_action:
+                  action: none
+                card_mod:
+                  style: 'ha-card { box-shadow: none !important; color: #fff !important; --primary-text-color: #fff; --secondary-text-color: #c9d4ea; box-sizing: border-box; overflow: hidden !important; border-radius: 4vh !important; display: flex; flex-direction: column; justify-content: center; height: 14vh !important; margin: 10vh 0 0 0 !important; background: rgba(255,255,255,0.28) !important; border: 1px solid rgba(255,255,255,0.14) !important; } .content { justify-content: center !important; } ha-tile-icon { --tile-icon-size: 9vh; --mdc-icon-size: 6vh; } [slot="primary"] { font-size: 6vh !important; line-height: 1.1 !important; font-weight: 600 !important; color: #fff !important; } [slot="secondary"] { font-size: 4vh !important; line-height: 1.2 !important; color: #dbe4f5 !important; white-space: normal; } ha-tile-info { width: 100%; text-align: center; } [slot="primary"] { display: block; width: 100%; text-align: center; }'
+              - type: custom:mushroom-template-card
+                primary: Mois
+                secondary: ''
+                icon: ''
+                color: white
+                multiline_secondary: true
+                tap_action:
+                  action: navigate
+                  navigation_path: /nspanel-mural/conso-mois
+                hold_action:
+                  action: none
+                double_tap_action:
+                  action: none
+                card_mod:
+                  style: 'ha-card { box-shadow: none !important; color: #fff !important; --primary-text-color: #fff; --secondary-text-color: #c9d4ea; box-sizing: border-box; overflow: hidden !important; border-radius: 4vh !important; display: flex; flex-direction: column; justify-content: center; height: 14vh !important; margin: 10vh 1.5vw 0 0 !important; background: rgba(255,255,255,0.08) !important; border: 1px solid rgba(255,255,255,0.14) !important; } .content { justify-content: center !important; } ha-tile-icon { --tile-icon-size: 9vh; --mdc-icon-size: 6vh; } [slot="primary"] { font-size: 6vh !important; line-height: 1.1 !important; font-weight: 600 !important; color: #fff !important; } [slot="secondary"] { font-size: 4vh !important; line-height: 1.2 !important; color: #dbe4f5 !important; white-space: normal; } ha-tile-info { width: 100%; text-align: center; } [slot="primary"] { display: block; width: 100%; text-align: center; }'
+          - type: statistics-graph
+            chart_type: bar
+            period: day
+            days_to_show: 7
+            stat_types:
+              - change
+            entities:
+              - entity: sensor.reseau_energie
+                name: Maison (réseau)
+                color: '#12805c'
+              - entity: sensor.voiture_energie
+                name: Voiture
+                color: '#1f6fd6'
+            card_mod:
+              style: 'ha-card { box-shadow: none !important; color: #101828 !important; --primary-text-color: #101828; --secondary-text-color: #344054; box-sizing: border-box; overflow: hidden !important; border-radius: 4vh !important; display: flex; flex-direction: column; justify-content: center; height: 70vh !important; margin: 0 1.5vw !important; background: #e9edf4 !important; border: 1px solid rgba(255,255,255,0.14) !important; --divider-color: rgba(16,24,40,0.15); } ha-card { justify-content: flex-start !important; --chart-max-height: 48vh; } .card-content, .content { padding: 2vh 1vw !important; height: 100%; box-sizing: border-box; } statistics-graph-chart, statistics-chart, ha-chart-base { --chart-max-height: 48vh; }'
+  - title: Mois
+    path: conso-mois
+    type: panel
+    background: 'radial-gradient(circle at 85% 0%, #24457f 0%, #131f42 45%, #080c1c 100%)'
+    cards:
+      - type: vertical-stack
+        cards:
+          - type: horizontal-stack
+            cards:
+              - type: custom:mushroom-template-card
+                primary: Retour
+                secondary: ''
+                icon: mdi:arrow-left
+                color: white
+                multiline_secondary: true
+                tap_action:
+                  action: navigate
+                  navigation_path: /nspanel-mural/accueil
+                hold_action:
+                  action: none
+                double_tap_action:
+                  action: none
+                card_mod:
+                  style: 'ha-card { box-shadow: none !important; color: #fff !important; --primary-text-color: #fff; --secondary-text-color: #c9d4ea; box-sizing: border-box; overflow: hidden !important; border-radius: 4vh !important; display: flex; flex-direction: column; justify-content: center; height: 14vh !important; margin: 10vh 0 0 1.5vw !important; background: rgba(255,255,255,0.08) !important; border: 1px solid rgba(255,255,255,0.14) !important; } .content { justify-content: flex-start !important; } ha-tile-icon { --tile-icon-size: 9vh; --mdc-icon-size: 6vh; } [slot="primary"] { font-size: 6vh !important; line-height: 1.1 !important; font-weight: 600 !important; color: #fff !important; } [slot="secondary"] { font-size: 4vh !important; line-height: 1.2 !important; color: #dbe4f5 !important; white-space: normal; }'
+              - type: custom:mushroom-template-card
+                primary: Jour
+                secondary: ''
+                icon: ''
+                color: white
+                multiline_secondary: true
+                tap_action:
+                  action: navigate
+                  navigation_path: /nspanel-mural/conso
+                hold_action:
+                  action: none
+                double_tap_action:
+                  action: none
+                card_mod:
+                  style: 'ha-card { box-shadow: none !important; color: #fff !important; --primary-text-color: #fff; --secondary-text-color: #c9d4ea; box-sizing: border-box; overflow: hidden !important; border-radius: 4vh !important; display: flex; flex-direction: column; justify-content: center; height: 14vh !important; margin: 10vh 0 0 0 !important; background: rgba(255,255,255,0.08) !important; border: 1px solid rgba(255,255,255,0.14) !important; } .content { justify-content: center !important; } ha-tile-icon { --tile-icon-size: 9vh; --mdc-icon-size: 6vh; } [slot="primary"] { font-size: 6vh !important; line-height: 1.1 !important; font-weight: 600 !important; color: #fff !important; } [slot="secondary"] { font-size: 4vh !important; line-height: 1.2 !important; color: #dbe4f5 !important; white-space: normal; } ha-tile-info { width: 100%; text-align: center; } [slot="primary"] { display: block; width: 100%; text-align: center; }'
+              - type: custom:mushroom-template-card
+                primary: 7 jours
+                secondary: ''
+                icon: ''
+                color: white
+                multiline_secondary: true
+                tap_action:
+                  action: navigate
+                  navigation_path: /nspanel-mural/conso7
+                hold_action:
+                  action: none
+                double_tap_action:
+                  action: none
+                card_mod:
+                  style: 'ha-card { box-shadow: none !important; color: #fff !important; --primary-text-color: #fff; --secondary-text-color: #c9d4ea; box-sizing: border-box; overflow: hidden !important; border-radius: 4vh !important; display: flex; flex-direction: column; justify-content: center; height: 14vh !important; margin: 10vh 0 0 0 !important; background: rgba(255,255,255,0.08) !important; border: 1px solid rgba(255,255,255,0.14) !important; } .content { justify-content: center !important; } ha-tile-icon { --tile-icon-size: 9vh; --mdc-icon-size: 6vh; } [slot="primary"] { font-size: 6vh !important; line-height: 1.1 !important; font-weight: 600 !important; color: #fff !important; } [slot="secondary"] { font-size: 4vh !important; line-height: 1.2 !important; color: #dbe4f5 !important; white-space: normal; } ha-tile-info { width: 100%; text-align: center; } [slot="primary"] { display: block; width: 100%; text-align: center; }'
+              - type: custom:mushroom-template-card
+                primary: Mois
+                secondary: ''
+                icon: ''
+                color: white
+                multiline_secondary: true
+                tap_action:
+                  action: navigate
+                  navigation_path: /nspanel-mural/conso-mois
+                hold_action:
+                  action: none
+                double_tap_action:
+                  action: none
+                card_mod:
+                  style: 'ha-card { box-shadow: none !important; color: #fff !important; --primary-text-color: #fff; --secondary-text-color: #c9d4ea; box-sizing: border-box; overflow: hidden !important; border-radius: 4vh !important; display: flex; flex-direction: column; justify-content: center; height: 14vh !important; margin: 10vh 1.5vw 0 0 !important; background: rgba(255,255,255,0.28) !important; border: 1px solid rgba(255,255,255,0.14) !important; } .content { justify-content: center !important; } ha-tile-icon { --tile-icon-size: 9vh; --mdc-icon-size: 6vh; } [slot="primary"] { font-size: 6vh !important; line-height: 1.1 !important; font-weight: 600 !important; color: #fff !important; } [slot="secondary"] { font-size: 4vh !important; line-height: 1.2 !important; color: #dbe4f5 !important; white-space: normal; } ha-tile-info { width: 100%; text-align: center; } [slot="primary"] { display: block; width: 100%; text-align: center; }'
+          - type: horizontal-stack
+            cards:
+              - type: markdown
+                content: |-
+                  {% set mn = ['','Janv.','Fév.','Mars','Avril','Mai','Juin','Juil.','Août','Sept.','Oct.','Nov.','Déc.'] %}{% set pm = mn[now().month - 1] if now().month > 1 else mn[12] %}{% set v = states('sensor.nspanel_mois_cout') | float(0) + states('input_number.nspanel_abonnement_edf') | float(0) %}{% set l = (state_attr('sensor.nspanel_mois_cout','last_period') | float(0)) + states('input_number.nspanel_abonnement_edf') | float(0) %}Total EDF
+
+                  # {{ ('%.2f' | format(v)).replace('.', ',') }} <small>€</small>
+
+                  {{ pm }} : {{ ('%.2f' | format(l)).replace('.', ',') }} €
+                card_mod:
+                  style:
+                    ha-markdown $: ' p { margin: 0 !important; font-size: 4.4vh !important; line-height: 1.2 !important; color: #c9d4ea !important; white-space: nowrap; } h1 { margin: 1vh 0 1vh !important; font-size: 10vh !important; line-height: 1 !important; font-weight: 700 !important; white-space: nowrap; color: #6fe3b1 !important; } h1 small { font-size: 4.4vh !important; font-weight: 500; }'
+                    .: 'ha-card { box-shadow: none !important; box-sizing: border-box; overflow: hidden !important; height: 27vh !important; margin: 0 0 0 1.5vw !important; padding: 0 2vw !important; border-radius: 4vh !important; background: rgba(255,255,255,0.08) !important; border: 1px solid rgba(255,255,255,0.14) !important; display: flex; align-items: center; } ha-markdown { padding: 0 !important; width: 100%; }'
+              - type: markdown
+                content: |-
+                  {% set mn = ['','Janv.','Fév.','Mars','Avril','Mai','Juin','Juil.','Août','Sept.','Oct.','Nov.','Déc.'] %}{% set pm = mn[now().month - 1] if now().month > 1 else mn[12] %}{% set v = states('sensor.nspanel_mois_cout_voiture') | float(0) %}{% set l = (state_attr('sensor.nspanel_mois_cout_voiture','last_period') | float(0)) %}Voiture
+
+                  # {{ ('%.2f' | format(v)).replace('.', ',') }} <small>€</small>
+
+                  {{ pm }} : {{ ('%.2f' | format(l)).replace('.', ',') }} €
+                card_mod:
+                  style:
+                    ha-markdown $: ' p { margin: 0 !important; font-size: 4.4vh !important; line-height: 1.2 !important; color: #c9d4ea !important; white-space: nowrap; } h1 { margin: 1vh 0 1vh !important; font-size: 10vh !important; line-height: 1 !important; font-weight: 700 !important; white-space: nowrap; color: #7cc4ff !important; } h1 small { font-size: 4.4vh !important; font-weight: 500; }'
+                    .: 'ha-card { box-shadow: none !important; box-sizing: border-box; overflow: hidden !important; height: 27vh !important; margin: 0 0 0 0 !important; padding: 0 2vw !important; border-radius: 4vh !important; background: rgba(255,255,255,0.08) !important; border: 1px solid rgba(255,255,255,0.14) !important; display: flex; align-items: center; } ha-markdown { padding: 0 !important; width: 100%; }'
+              - type: markdown
+                content: |-
+                  {% set mn = ['','Janv.','Fév.','Mars','Avril','Mai','Juin','Juil.','Août','Sept.','Oct.','Nov.','Déc.'] %}{% set pm = mn[now().month - 1] if now().month > 1 else mn[12] %}{% set v = states('sensor.economie_solaire_du_mois') | float(0) %}{% set l = state_attr('sensor.economie_solaire_du_mois','last_period') | float(0) %}Gain solaire
+
+                  # −{{ ('%.2f' | format(v)).replace('.', ',') }} <small>€</small>
+
+                  {{ pm }} : −{{ ('%.2f' | format(l)).replace('.', ',') }} €
+                card_mod:
+                  style:
+                    ha-markdown $: ' p { margin: 0 !important; font-size: 4.4vh !important; line-height: 1.2 !important; color: #c9d4ea !important; white-space: nowrap; } h1 { margin: 1vh 0 1vh !important; font-size: 10vh !important; line-height: 1 !important; font-weight: 700 !important; white-space: nowrap; color: #ffe066 !important; } h1 small { font-size: 4.4vh !important; font-weight: 500; }'
+                    .: 'ha-card { box-shadow: none !important; box-sizing: border-box; overflow: hidden !important; height: 27vh !important; margin: 0 !important; padding: 0 2vw !important; border-radius: 4vh !important; background: rgba(255,255,255,0.08) !important; border: 1px solid rgba(255,255,255,0.14) !important; display: flex; align-items: center; } ha-markdown { padding: 0 !important; width: 100%; }'
+              - type: markdown
+                content: |-
+                  {% set mn = ['','Janv.','Fév.','Mars','Avril','Mai','Juin','Juil.','Août','Sept.','Oct.','Nov.','Déc.'] %}{% set pm = mn[now().month - 1] if now().month > 1 else mn[12] %}{% set v = states('sensor.economie_batterie_du_mois') | float(0) %}{% set l = state_attr('sensor.economie_batterie_du_mois','last_period') | float(0) %}Gain batterie
+
+                  # −{{ ('%.2f' | format(v)).replace('.', ',') }} <small>€</small>
+
+                  {{ pm }} : −{{ ('%.2f' | format(l)).replace('.', ',') }} €
+                card_mod:
+                  style:
+                    ha-markdown $: ' p { margin: 0 !important; font-size: 4.4vh !important; line-height: 1.2 !important; color: #c9d4ea !important; white-space: nowrap; } h1 { margin: 1vh 0 1vh !important; font-size: 10vh !important; line-height: 1 !important; font-weight: 700 !important; white-space: nowrap; color: #ffb454 !important; } h1 small { font-size: 4.4vh !important; font-weight: 500; }'
+                    .: 'ha-card { box-shadow: none !important; box-sizing: border-box; overflow: hidden !important; height: 27vh !important; margin: 0 1.5vw 0 0 !important; padding: 0 2vw !important; border-radius: 4vh !important; background: rgba(255,255,255,0.08) !important; border: 1px solid rgba(255,255,255,0.14) !important; display: flex; align-items: center; } ha-markdown { padding: 0 !important; width: 100%; }'
+          - type: statistics-graph
+            chart_type: bar
+            period: month
+            days_to_show: 45
+            stat_types:
+              - change
+            entities:
+              - entity: sensor.nspanel_cout_edf
+                name: Électricité EDF
+                color: '#12805c'
+              - entity: sensor.nspanel_cout_voiture_cumule
+                name: Voiture
+                color: '#1f6fd6'
+              - entity: sensor.economie_solaire_cumulee
+                name: Gain solaire
+                color: '#d99a00'
+              - entity: sensor.economie_batterie_cumulee
+                name: Gain batterie
+                color: '#e0701a'
+            card_mod:
+              style: 'ha-card { box-shadow: none !important; color: #101828 !important; --primary-text-color: #101828; --secondary-text-color: #344054; box-sizing: border-box; overflow: hidden !important; border-radius: 4vh !important; display: flex; flex-direction: column; justify-content: center; height: 41vh !important; margin: 0 1.5vw !important; background: #e9edf4 !important; border: 1px solid rgba(255,255,255,0.14) !important; --divider-color: rgba(16,24,40,0.15); } ha-card { justify-content: flex-start !important; --chart-max-height: 24vh; } .card-content, .content { padding: 2vh 1vw !important; height: 100%; box-sizing: border-box; } statistics-graph-chart, statistics-chart, ha-chart-base { --chart-max-height: 24vh; }'
+  - title: Volets
+    path: volets
+    type: panel
+    background: 'radial-gradient(circle at 85% 0%, #24457f 0%, #131f42 45%, #080c1c 100%)'
+    cards:
+      - type: vertical-stack
+        cards:
+          - type: horizontal-stack
+            cards:
+              - type: custom:mushroom-template-card
+                primary: Retour
+                secondary: ''
+                icon: mdi:arrow-left
+                color: white
+                multiline_secondary: true
+                tap_action:
+                  action: navigate
+                  navigation_path: /nspanel-mural/accueil
+                hold_action:
+                  action: none
+                double_tap_action:
+                  action: none
+                card_mod:
+                  style: 'ha-card { box-shadow: none !important; color: #fff !important; --primary-text-color: #fff; --secondary-text-color: #c9d4ea; box-sizing: border-box; overflow: hidden !important; border-radius: 4vh !important; display: flex; flex-direction: column; justify-content: center; height: 14vh !important; margin: 10vh 0 0 1.5vw !important; background: rgba(255,255,255,0.08) !important; border: 1px solid rgba(255,255,255,0.14) !important; } .content { justify-content: flex-start !important; } ha-tile-icon { --tile-icon-size: 9vh; --mdc-icon-size: 6vh; } [slot="primary"] { font-size: 6vh !important; line-height: 1.1 !important; font-weight: 600 !important; color: #fff !important; } [slot="secondary"] { font-size: 4vh !important; line-height: 1.2 !important; color: #dbe4f5 !important; white-space: normal; }'
+              - type: custom:mushroom-template-card
+                primary: Ouvrir
+                secondary: ''
+                icon: mdi:arrow-up
+                color: white
+                multiline_secondary: true
+                tap_action:
+                  action: perform-action
+                  perform_action: cover.open_cover
+                  target:
+                    entity_id:
+                      - cover.volet_hall
+                      - cover.volet_cuisine_rideau
+                      - cover.volet_salon_rideau
+                      - cover.volet_fixe_rideau
+                hold_action:
+                  action: none
+                double_tap_action:
+                  action: none
+                card_mod:
+                  style: 'ha-card { box-shadow: none !important; color: #fff !important; --primary-text-color: #fff; --secondary-text-color: #c9d4ea; box-sizing: border-box; overflow: hidden !important; border-radius: 4vh !important; display: flex; flex-direction: column; justify-content: center; height: 14vh !important; margin: 10vh 0 0 0 !important; background: rgba(255,255,255,0.08) !important; border: 1px solid rgba(255,255,255,0.14) !important; } .content { justify-content: flex-start !important; } ha-tile-icon { --tile-icon-size: 9vh; --mdc-icon-size: 6vh; } [slot="primary"] { font-size: 6vh !important; line-height: 1.1 !important; font-weight: 600 !important; color: #fff !important; } [slot="secondary"] { font-size: 4vh !important; line-height: 1.2 !important; color: #dbe4f5 !important; white-space: normal; }'
+              - type: custom:mushroom-template-card
+                primary: Fermer
+                secondary: ''
+                icon: mdi:arrow-down
+                color: white
+                multiline_secondary: true
+                tap_action:
+                  action: perform-action
+                  perform_action: cover.close_cover
+                  target:
+                    entity_id:
+                      - cover.volet_hall
+                      - cover.volet_cuisine_rideau
+                      - cover.volet_salon_rideau
+                      - cover.volet_fixe_rideau
+                hold_action:
+                  action: none
+                double_tap_action:
+                  action: none
+                card_mod:
+                  style: 'ha-card { box-shadow: none !important; color: #fff !important; --primary-text-color: #fff; --secondary-text-color: #c9d4ea; box-sizing: border-box; overflow: hidden !important; border-radius: 4vh !important; display: flex; flex-direction: column; justify-content: center; height: 14vh !important; margin: 10vh 1.5vw 0 0 !important; background: #c77a1e !important; border: 1px solid rgba(255,255,255,0.14) !important; } .content { justify-content: flex-start !important; } ha-tile-icon { --tile-icon-size: 9vh; --mdc-icon-size: 6vh; } [slot="primary"] { font-size: 6vh !important; line-height: 1.1 !important; font-weight: 600 !important; color: #fff !important; } [slot="secondary"] { font-size: 4vh !important; line-height: 1.2 !important; color: #dbe4f5 !important; white-space: normal; }'
+          - type: horizontal-stack
+            cards:
+              - type: markdown
+                content: '# Hall'
+                card_mod:
+                  style:
+                    ha-markdown $: 'h1 { font-size: 6vh !important; line-height: 1.1 !important; margin: 0 !important; font-weight: 600 !important; color: #fff !important; }'
+                    .: 'ha-card { background: none !important; border: none !important; box-shadow: none !important; height: 9vh !important; margin: 0 0 0 1.5vw !important; padding: 0 !important; display: flex; align-items: center; justify-content: center; } ha-markdown { padding: 0 !important; }'
+              - type: markdown
+                content: '# Cuisine'
+                card_mod:
+                  style:
+                    ha-markdown $: 'h1 { font-size: 6vh !important; line-height: 1.1 !important; margin: 0 !important; font-weight: 600 !important; color: #fff !important; }'
+                    .: 'ha-card { background: none !important; border: none !important; box-shadow: none !important; height: 9vh !important; margin: 0 !important; padding: 0 !important; display: flex; align-items: center; justify-content: center; } ha-markdown { padding: 0 !important; }'
+              - type: markdown
+                content: '# Salon'
+                card_mod:
+                  style:
+                    ha-markdown $: 'h1 { font-size: 6vh !important; line-height: 1.1 !important; margin: 0 !important; font-weight: 600 !important; color: #fff !important; }'
+                    .: 'ha-card { background: none !important; border: none !important; box-shadow: none !important; height: 9vh !important; margin: 0 !important; padding: 0 !important; display: flex; align-items: center; justify-content: center; } ha-markdown { padding: 0 !important; }'
+              - type: markdown
+                content: '# Fixe'
+                card_mod:
+                  style:
+                    ha-markdown $: 'h1 { font-size: 6vh !important; line-height: 1.1 !important; margin: 0 !important; font-weight: 600 !important; color: #fff !important; }'
+                    .: 'ha-card { background: none !important; border: none !important; box-shadow: none !important; height: 9vh !important; margin: 0 1.5vw 0 0 !important; padding: 0 !important; display: flex; align-items: center; justify-content: center; } ha-markdown { padding: 0 !important; }'
+          - type: horizontal-stack
+            cards:
+              - type: custom:mushroom-template-card
+                primary: ''
+                secondary: ''
+                icon: mdi:chevron-up
+                color: white
+                multiline_secondary: true
+                tap_action:
+                  action: perform-action
+                  perform_action: cover.open_cover
+                  target:
+                    entity_id:
+                      - cover.volet_hall
+                hold_action:
+                  action: none
+                double_tap_action:
+                  action: none
+                card_mod:
+                  style: 'ha-card { box-shadow: none !important; color: #fff !important; --primary-text-color: #fff; --secondary-text-color: #c9d4ea; box-sizing: border-box; overflow: hidden !important; border-radius: 4vh !important; display: flex; flex-direction: column; justify-content: center; height: 18vh !important; margin: 0 0 0 1.5vw !important; background: rgba(255,255,255,0.08) !important; border: 1px solid rgba(255,255,255,0.14) !important; } .content { justify-content: center !important; } ha-tile-icon { --tile-icon-size: 12vh; --mdc-icon-size: calc(12vh * 0.7); } [slot="primary"] { font-size: 6vh !important; line-height: 1.1 !important; font-weight: 600 !important; color: #fff !important; } [slot="secondary"] { font-size: 4vh !important; line-height: 1.2 !important; color: #dbe4f5 !important; white-space: normal; }'
+              - type: custom:mushroom-template-card
+                primary: ''
+                secondary: ''
+                icon: mdi:chevron-up
+                color: white
+                multiline_secondary: true
+                tap_action:
+                  action: perform-action
+                  perform_action: cover.open_cover
+                  target:
+                    entity_id:
+                      - cover.volet_cuisine_rideau
+                hold_action:
+                  action: none
+                double_tap_action:
+                  action: none
+                card_mod:
+                  style: 'ha-card { box-shadow: none !important; color: #fff !important; --primary-text-color: #fff; --secondary-text-color: #c9d4ea; box-sizing: border-box; overflow: hidden !important; border-radius: 4vh !important; display: flex; flex-direction: column; justify-content: center; height: 18vh !important; margin: 0 !important; background: rgba(255,255,255,0.08) !important; border: 1px solid rgba(255,255,255,0.14) !important; } .content { justify-content: center !important; } ha-tile-icon { --tile-icon-size: 12vh; --mdc-icon-size: calc(12vh * 0.7); } [slot="primary"] { font-size: 6vh !important; line-height: 1.1 !important; font-weight: 600 !important; color: #fff !important; } [slot="secondary"] { font-size: 4vh !important; line-height: 1.2 !important; color: #dbe4f5 !important; white-space: normal; }'
+              - type: custom:mushroom-template-card
+                primary: ''
+                secondary: ''
+                icon: mdi:chevron-up
+                color: white
+                multiline_secondary: true
+                tap_action:
+                  action: perform-action
+                  perform_action: cover.open_cover
+                  target:
+                    entity_id:
+                      - cover.volet_salon_rideau
+                hold_action:
+                  action: none
+                double_tap_action:
+                  action: none
+                card_mod:
+                  style: 'ha-card { box-shadow: none !important; color: #fff !important; --primary-text-color: #fff; --secondary-text-color: #c9d4ea; box-sizing: border-box; overflow: hidden !important; border-radius: 4vh !important; display: flex; flex-direction: column; justify-content: center; height: 18vh !important; margin: 0 !important; background: rgba(255,255,255,0.08) !important; border: 1px solid rgba(255,255,255,0.14) !important; } .content { justify-content: center !important; } ha-tile-icon { --tile-icon-size: 12vh; --mdc-icon-size: calc(12vh * 0.7); } [slot="primary"] { font-size: 6vh !important; line-height: 1.1 !important; font-weight: 600 !important; color: #fff !important; } [slot="secondary"] { font-size: 4vh !important; line-height: 1.2 !important; color: #dbe4f5 !important; white-space: normal; }'
+              - type: custom:mushroom-template-card
+                primary: ''
+                secondary: ''
+                icon: mdi:chevron-up
+                color: white
+                multiline_secondary: true
+                tap_action:
+                  action: perform-action
+                  perform_action: cover.open_cover
+                  target:
+                    entity_id:
+                      - cover.volet_fixe_rideau
+                hold_action:
+                  action: none
+                double_tap_action:
+                  action: none
+                card_mod:
+                  style: 'ha-card { box-shadow: none !important; color: #fff !important; --primary-text-color: #fff; --secondary-text-color: #c9d4ea; box-sizing: border-box; overflow: hidden !important; border-radius: 4vh !important; display: flex; flex-direction: column; justify-content: center; height: 18vh !important; margin: 0 1.5vw 0 0 !important; background: rgba(255,255,255,0.08) !important; border: 1px solid rgba(255,255,255,0.14) !important; } .content { justify-content: center !important; } ha-tile-icon { --tile-icon-size: 12vh; --mdc-icon-size: calc(12vh * 0.7); } [slot="primary"] { font-size: 6vh !important; line-height: 1.1 !important; font-weight: 600 !important; color: #fff !important; } [slot="secondary"] { font-size: 4vh !important; line-height: 1.2 !important; color: #dbe4f5 !important; white-space: normal; }'
+          - type: horizontal-stack
+            cards:
+              - type: custom:mushroom-template-card
+                primary: ''
+                secondary: ''
+                icon: mdi:stop
+                color: white
+                multiline_secondary: true
+                tap_action:
+                  action: perform-action
+                  perform_action: cover.stop_cover
+                  target:
+                    entity_id:
+                      - cover.volet_hall
+                hold_action:
+                  action: none
+                double_tap_action:
+                  action: none
+                card_mod:
+                  style: 'ha-card { box-shadow: none !important; color: #fff !important; --primary-text-color: #fff; --secondary-text-color: #c9d4ea; box-sizing: border-box; overflow: hidden !important; border-radius: 4vh !important; display: flex; flex-direction: column; justify-content: center; height: 18vh !important; margin: 0 0 0 1.5vw !important; background: rgba(255,255,255,0.08) !important; border: 1px solid rgba(255,255,255,0.14) !important; } .content { justify-content: center !important; } ha-tile-icon { --tile-icon-size: 12vh; --mdc-icon-size: calc(12vh * 0.7); } [slot="primary"] { font-size: 6vh !important; line-height: 1.1 !important; font-weight: 600 !important; color: #fff !important; } [slot="secondary"] { font-size: 4vh !important; line-height: 1.2 !important; color: #dbe4f5 !important; white-space: normal; }'
+              - type: custom:mushroom-template-card
+                primary: ''
+                secondary: ''
+                icon: mdi:stop
+                color: white
+                multiline_secondary: true
+                tap_action:
+                  action: perform-action
+                  perform_action: cover.stop_cover
+                  target:
+                    entity_id:
+                      - cover.volet_cuisine_rideau
+                hold_action:
+                  action: none
+                double_tap_action:
+                  action: none
+                card_mod:
+                  style: 'ha-card { box-shadow: none !important; color: #fff !important; --primary-text-color: #fff; --secondary-text-color: #c9d4ea; box-sizing: border-box; overflow: hidden !important; border-radius: 4vh !important; display: flex; flex-direction: column; justify-content: center; height: 18vh !important; margin: 0 !important; background: rgba(255,255,255,0.08) !important; border: 1px solid rgba(255,255,255,0.14) !important; } .content { justify-content: center !important; } ha-tile-icon { --tile-icon-size: 12vh; --mdc-icon-size: calc(12vh * 0.7); } [slot="primary"] { font-size: 6vh !important; line-height: 1.1 !important; font-weight: 600 !important; color: #fff !important; } [slot="secondary"] { font-size: 4vh !important; line-height: 1.2 !important; color: #dbe4f5 !important; white-space: normal; }'
+              - type: custom:mushroom-template-card
+                primary: ''
+                secondary: ''
+                icon: mdi:stop
+                color: white
+                multiline_secondary: true
+                tap_action:
+                  action: perform-action
+                  perform_action: cover.stop_cover
+                  target:
+                    entity_id:
+                      - cover.volet_salon_rideau
+                hold_action:
+                  action: none
+                double_tap_action:
+                  action: none
+                card_mod:
+                  style: 'ha-card { box-shadow: none !important; color: #fff !important; --primary-text-color: #fff; --secondary-text-color: #c9d4ea; box-sizing: border-box; overflow: hidden !important; border-radius: 4vh !important; display: flex; flex-direction: column; justify-content: center; height: 18vh !important; margin: 0 !important; background: rgba(255,255,255,0.08) !important; border: 1px solid rgba(255,255,255,0.14) !important; } .content { justify-content: center !important; } ha-tile-icon { --tile-icon-size: 12vh; --mdc-icon-size: calc(12vh * 0.7); } [slot="primary"] { font-size: 6vh !important; line-height: 1.1 !important; font-weight: 600 !important; color: #fff !important; } [slot="secondary"] { font-size: 4vh !important; line-height: 1.2 !important; color: #dbe4f5 !important; white-space: normal; }'
+              - type: custom:mushroom-template-card
+                primary: ''
+                secondary: ''
+                icon: mdi:stop
+                color: white
+                multiline_secondary: true
+                tap_action:
+                  action: perform-action
+                  perform_action: cover.stop_cover
+                  target:
+                    entity_id:
+                      - cover.volet_fixe_rideau
+                hold_action:
+                  action: none
+                double_tap_action:
+                  action: none
+                card_mod:
+                  style: 'ha-card { box-shadow: none !important; color: #fff !important; --primary-text-color: #fff; --secondary-text-color: #c9d4ea; box-sizing: border-box; overflow: hidden !important; border-radius: 4vh !important; display: flex; flex-direction: column; justify-content: center; height: 18vh !important; margin: 0 1.5vw 0 0 !important; background: rgba(255,255,255,0.08) !important; border: 1px solid rgba(255,255,255,0.14) !important; } .content { justify-content: center !important; } ha-tile-icon { --tile-icon-size: 12vh; --mdc-icon-size: calc(12vh * 0.7); } [slot="primary"] { font-size: 6vh !important; line-height: 1.1 !important; font-weight: 600 !important; color: #fff !important; } [slot="secondary"] { font-size: 4vh !important; line-height: 1.2 !important; color: #dbe4f5 !important; white-space: normal; }'
+          - type: horizontal-stack
+            cards:
+              - type: custom:mushroom-template-card
+                primary: ''
+                secondary: ''
+                icon: mdi:chevron-down
+                color: white
+                multiline_secondary: true
+                tap_action:
+                  action: perform-action
+                  perform_action: cover.close_cover
+                  target:
+                    entity_id:
+                      - cover.volet_hall
+                hold_action:
+                  action: none
+                double_tap_action:
+                  action: none
+                card_mod:
+                  style: 'ha-card { box-shadow: none !important; color: #fff !important; --primary-text-color: #fff; --secondary-text-color: #c9d4ea; box-sizing: border-box; overflow: hidden !important; border-radius: 4vh !important; display: flex; flex-direction: column; justify-content: center; height: 18vh !important; margin: 0 0 0 1.5vw !important; background: rgba(255,255,255,0.08) !important; border: 1px solid rgba(255,255,255,0.14) !important; } .content { justify-content: center !important; } ha-tile-icon { --tile-icon-size: 12vh; --mdc-icon-size: calc(12vh * 0.7); } [slot="primary"] { font-size: 6vh !important; line-height: 1.1 !important; font-weight: 600 !important; color: #fff !important; } [slot="secondary"] { font-size: 4vh !important; line-height: 1.2 !important; color: #dbe4f5 !important; white-space: normal; }'
+              - type: custom:mushroom-template-card
+                primary: ''
+                secondary: ''
+                icon: mdi:chevron-down
+                color: white
+                multiline_secondary: true
+                tap_action:
+                  action: perform-action
+                  perform_action: cover.close_cover
+                  target:
+                    entity_id:
+                      - cover.volet_cuisine_rideau
+                hold_action:
+                  action: none
+                double_tap_action:
+                  action: none
+                card_mod:
+                  style: 'ha-card { box-shadow: none !important; color: #fff !important; --primary-text-color: #fff; --secondary-text-color: #c9d4ea; box-sizing: border-box; overflow: hidden !important; border-radius: 4vh !important; display: flex; flex-direction: column; justify-content: center; height: 18vh !important; margin: 0 !important; background: rgba(255,255,255,0.08) !important; border: 1px solid rgba(255,255,255,0.14) !important; } .content { justify-content: center !important; } ha-tile-icon { --tile-icon-size: 12vh; --mdc-icon-size: calc(12vh * 0.7); } [slot="primary"] { font-size: 6vh !important; line-height: 1.1 !important; font-weight: 600 !important; color: #fff !important; } [slot="secondary"] { font-size: 4vh !important; line-height: 1.2 !important; color: #dbe4f5 !important; white-space: normal; }'
+              - type: custom:mushroom-template-card
+                primary: ''
+                secondary: ''
+                icon: mdi:chevron-down
+                color: white
+                multiline_secondary: true
+                tap_action:
+                  action: perform-action
+                  perform_action: cover.close_cover
+                  target:
+                    entity_id:
+                      - cover.volet_salon_rideau
+                hold_action:
+                  action: none
+                double_tap_action:
+                  action: none
+                card_mod:
+                  style: 'ha-card { box-shadow: none !important; color: #fff !important; --primary-text-color: #fff; --secondary-text-color: #c9d4ea; box-sizing: border-box; overflow: hidden !important; border-radius: 4vh !important; display: flex; flex-direction: column; justify-content: center; height: 18vh !important; margin: 0 !important; background: rgba(255,255,255,0.08) !important; border: 1px solid rgba(255,255,255,0.14) !important; } .content { justify-content: center !important; } ha-tile-icon { --tile-icon-size: 12vh; --mdc-icon-size: calc(12vh * 0.7); } [slot="primary"] { font-size: 6vh !important; line-height: 1.1 !important; font-weight: 600 !important; color: #fff !important; } [slot="secondary"] { font-size: 4vh !important; line-height: 1.2 !important; color: #dbe4f5 !important; white-space: normal; }'
+              - type: custom:mushroom-template-card
+                primary: ''
+                secondary: ''
+                icon: mdi:chevron-down
+                color: white
+                multiline_secondary: true
+                tap_action:
+                  action: perform-action
+                  perform_action: cover.close_cover
+                  target:
+                    entity_id:
+                      - cover.volet_fixe_rideau
+                hold_action:
+                  action: none
+                double_tap_action:
+                  action: none
+                card_mod:
+                  style: 'ha-card { box-shadow: none !important; color: #fff !important; --primary-text-color: #fff; --secondary-text-color: #c9d4ea; box-sizing: border-box; overflow: hidden !important; border-radius: 4vh !important; display: flex; flex-direction: column; justify-content: center; height: 18vh !important; margin: 0 1.5vw 0 0 !important; background: rgba(255,255,255,0.08) !important; border: 1px solid rgba(255,255,255,0.14) !important; } .content { justify-content: center !important; } ha-tile-icon { --tile-icon-size: 12vh; --mdc-icon-size: calc(12vh * 0.7); } [slot="primary"] { font-size: 6vh !important; line-height: 1.1 !important; font-weight: 600 !important; color: #fff !important; } [slot="secondary"] { font-size: 4vh !important; line-height: 1.2 !important; color: #dbe4f5 !important; white-space: normal; }'
+  - title: Ambiances
+    path: ambiances
+    type: panel
+    background: 'radial-gradient(circle at 85% 0%, #24457f 0%, #131f42 45%, #080c1c 100%)'
+    cards:
+      - type: vertical-stack
+        cards:
+          - type: horizontal-stack
+            cards:
+              - type: custom:mushroom-template-card
+                primary: Retour
+                secondary: ''
+                icon: mdi:arrow-left
+                color: white
+                multiline_secondary: true
+                tap_action:
+                  action: navigate
+                  navigation_path: /nspanel-mural/accueil
+                hold_action:
+                  action: none
+                double_tap_action:
+                  action: none
+                card_mod:
+                  style: 'ha-card { box-shadow: none !important; color: #fff !important; --primary-text-color: #fff; --secondary-text-color: #c9d4ea; box-sizing: border-box; overflow: hidden !important; border-radius: 4vh !important; display: flex; flex-direction: column; justify-content: center; height: 14vh !important; margin: 10vh 0 0 1.5vw !important; background: rgba(255,255,255,0.08) !important; border: 1px solid rgba(255,255,255,0.14) !important; } .content { justify-content: flex-start !important; } ha-tile-icon { --tile-icon-size: 9vh; --mdc-icon-size: 6vh; } [slot="primary"] { font-size: 6vh !important; line-height: 1.1 !important; font-weight: 600 !important; color: #fff !important; } [slot="secondary"] { font-size: 4vh !important; line-height: 1.2 !important; color: #dbe4f5 !important; white-space: normal; }'
+              - type: custom:mushroom-template-card
+                primary: Volets
+                secondary: ''
+                icon: mdi:window-shutter
+                color: white
+                multiline_secondary: true
+                tap_action:
+                  action: navigate
+                  navigation_path: /nspanel-mural/volets
+                hold_action:
+                  action: none
+                double_tap_action:
+                  action: none
+                card_mod:
+                  style: 'ha-card { box-shadow: none !important; color: #fff !important; --primary-text-color: #fff; --secondary-text-color: #c9d4ea; box-sizing: border-box; overflow: hidden !important; border-radius: 4vh !important; display: flex; flex-direction: column; justify-content: center; height: 14vh !important; margin: 10vh 0 0 0 !important; background: rgba(255,255,255,0.08) !important; border: 1px solid rgba(255,255,255,0.14) !important; } .content { justify-content: flex-start !important; } ha-tile-icon { --tile-icon-size: 9vh; --mdc-icon-size: 6vh; } [slot="primary"] { font-size: 6vh !important; line-height: 1.1 !important; font-weight: 600 !important; color: #fff !important; } [slot="secondary"] { font-size: 4vh !important; line-height: 1.2 !important; color: #dbe4f5 !important; white-space: normal; }'
+              - type: custom:mushroom-template-card
+                primary: Caméras
+                secondary: ''
+                icon: mdi:cctv
+                color: white
+                multiline_secondary: true
+                tap_action:
+                  action: navigate
+                  navigation_path: /nspanel-mural/cameras
+                hold_action:
+                  action: none
+                double_tap_action:
+                  action: none
+                card_mod:
+                  style: 'ha-card { box-shadow: none !important; color: #fff !important; --primary-text-color: #fff; --secondary-text-color: #c9d4ea; box-sizing: border-box; overflow: hidden !important; border-radius: 4vh !important; display: flex; flex-direction: column; justify-content: center; height: 14vh !important; margin: 10vh 1.5vw 0 0 !important; background: rgba(255,255,255,0.08) !important; border: 1px solid rgba(255,255,255,0.14) !important; } .content { justify-content: flex-start !important; } ha-tile-icon { --tile-icon-size: 9vh; --mdc-icon-size: 6vh; } [slot="primary"] { font-size: 6vh !important; line-height: 1.1 !important; font-weight: 600 !important; color: #fff !important; } [slot="secondary"] { font-size: 4vh !important; line-height: 1.2 !important; color: #dbe4f5 !important; white-space: normal; }'
+          - type: horizontal-stack
+            cards:
+              - type: custom:mushroom-template-card
+                primary: Soirée
+                secondary: Volets fermés, salon tamisé
+                icon: mdi:weather-sunset
+                color: white
+                multiline_secondary: true
+                tap_action:
+                  action: perform-action
+                  perform_action: script.turn_on
+                  target:
+                    entity_id: script.nspanel_soiree
+                  confirmation:
+                    title: Confirmer
+                    text: Fermer les 4 volets et tamiser le salon ?
+                    confirm_text: Oui
+                    dismiss_text: Annuler
+                hold_action:
+                  action: none
+                double_tap_action:
+                  action: none
+                card_mod:
+                  style: 'ha-card { box-shadow: none !important; color: #fff !important; --primary-text-color: #fff; --secondary-text-color: #c9d4ea; box-sizing: border-box; overflow: hidden !important; border-radius: 4vh !important; display: flex; flex-direction: column; justify-content: center; height: 34vh !important; margin: 0 0 0 1.5vw !important; background: #b3661a !important; border: 1px solid rgba(255,255,255,0.14) !important; } .content { justify-content: flex-start !important; } ha-tile-icon { --tile-icon-size: 15vh; --mdc-icon-size: calc(15vh * 0.7); } [slot="primary"] { font-size: 8vh !important; line-height: 1.1 !important; font-weight: 600 !important; color: #fff !important; } [slot="secondary"] { font-size: 4vh !important; line-height: 1.2 !important; color: #dbe4f5 !important; white-space: normal; }'
+              - type: custom:mushroom-template-card
+                primary: Film
+                secondary: Télé allumée, lumières au minimum
+                icon: mdi:television
+                color: white
+                multiline_secondary: true
+                tap_action:
+                  action: perform-action
+                  perform_action: script.turn_on
+                  target:
+                    entity_id: script.nspanel_film
+                hold_action:
+                  action: none
+                double_tap_action:
+                  action: none
+                card_mod:
+                  style: 'ha-card { box-shadow: none !important; color: #fff !important; --primary-text-color: #fff; --secondary-text-color: #c9d4ea; box-sizing: border-box; overflow: hidden !important; border-radius: 4vh !important; display: flex; flex-direction: column; justify-content: center; height: 34vh !important; margin: 0 1.5vw 0 0 !important; background: #7a2f4d !important; border: 1px solid rgba(255,255,255,0.14) !important; } .content { justify-content: flex-start !important; } ha-tile-icon { --tile-icon-size: 15vh; --mdc-icon-size: calc(15vh * 0.7); } [slot="primary"] { font-size: 8vh !important; line-height: 1.1 !important; font-weight: 600 !important; color: #fff !important; } [slot="secondary"] { font-size: 4vh !important; line-height: 1.2 !important; color: #dbe4f5 !important; white-space: normal; }'
+          - type: horizontal-stack
+            cards:
+              - type: custom:mushroom-template-card
+                primary: Bonne nuit
+                secondary: Volets fermés, lumières et télé éteintes
+                icon: mdi:weather-night
+                color: white
+                multiline_secondary: true
+                tap_action:
+                  action: perform-action
+                  perform_action: script.turn_on
+                  target:
+                    entity_id: script.nspanel_bonne_nuit
+                  confirmation:
+                    title: Confirmer
+                    text: Fermer tous les volets et éteindre les lumières et la télé ?
+                    confirm_text: Oui
+                    dismiss_text: Annuler
+                hold_action:
+                  action: none
+                double_tap_action:
+                  action: none
+                card_mod:
+                  style: 'ha-card { box-shadow: none !important; color: #fff !important; --primary-text-color: #fff; --secondary-text-color: #c9d4ea; box-sizing: border-box; overflow: hidden !important; border-radius: 4vh !important; display: flex; flex-direction: column; justify-content: center; height: 34vh !important; margin: 0 1.5vw !important; background: #26417a !important; border: 1px solid rgba(255,255,255,0.14) !important; } .content { justify-content: flex-start !important; } ha-tile-icon { --tile-icon-size: 15vh; --mdc-icon-size: calc(15vh * 0.7); } [slot="primary"] { font-size: 8vh !important; line-height: 1.1 !important; font-weight: 600 !important; color: #fff !important; } [slot="secondary"] { font-size: 4vh !important; line-height: 1.2 !important; color: #dbe4f5 !important; white-space: normal; }'
+  - title: Jardin
+    path: jardin
+    type: panel
+    background: 'radial-gradient(circle at 85% 0%, #24457f 0%, #131f42 45%, #080c1c 100%)'
+    cards:
+      - type: vertical-stack
+        cards:
+          - type: horizontal-stack
+            cards:
+              - type: custom:mushroom-template-card
+                primary: Retour
+                secondary: ''
+                icon: mdi:arrow-left
+                color: white
+                multiline_secondary: true
+                tap_action:
+                  action: navigate
+                  navigation_path: /nspanel-mural/cameras
+                hold_action:
+                  action: none
+                double_tap_action:
+                  action: none
+                card_mod:
+                  style: 'ha-card { box-shadow: none !important; color: #fff !important; --primary-text-color: #fff; --secondary-text-color: #c9d4ea; box-sizing: border-box; overflow: hidden !important; border-radius: 4vh !important; display: flex; flex-direction: column; justify-content: center; height: 14vh !important; margin: 10vh 0 0 1.5vw !important; background: rgba(255,255,255,0.08) !important; border: 1px solid rgba(255,255,255,0.14) !important; } .content { justify-content: flex-start !important; } ha-tile-icon { --tile-icon-size: 9vh; --mdc-icon-size: 6vh; } [slot="primary"] { font-size: 6vh !important; line-height: 1.1 !important; font-weight: 600 !important; color: #fff !important; } [slot="secondary"] { font-size: 4vh !important; line-height: 1.2 !important; color: #dbe4f5 !important; white-space: normal; }'
+              - type: custom:mushroom-template-card
+                primary: Éclairer
+                secondary: ''
+                icon: mdi:spotlight-beam
+                color: '{{ ''amber'' if is_state(''light.jardin_floodlight_timed'',''on'') else ''white'' }}'
+                multiline_secondary: true
+                tap_action:
+                  action: perform-action
+                  perform_action: light.toggle
+                  target:
+                    entity_id: light.jardin_floodlight_timed
+                hold_action:
+                  action: none
+                double_tap_action:
+                  action: none
+                card_mod:
+                  style: 'ha-card { box-shadow: none !important; color: #fff !important; --primary-text-color: #fff; --secondary-text-color: #c9d4ea; box-sizing: border-box; overflow: hidden !important; border-radius: 4vh !important; display: flex; flex-direction: column; justify-content: center; height: 14vh !important; margin: 10vh 0 0 0 !important; background: rgba(255,255,255,0.08) !important; border: 1px solid rgba(255,255,255,0.14) !important; } .content { justify-content: flex-start !important; } ha-tile-icon { --tile-icon-size: 9vh; --mdc-icon-size: 6vh; } [slot="primary"] { font-size: 6vh !important; line-height: 1.1 !important; font-weight: 600 !important; color: #fff !important; } [slot="secondary"] { font-size: 4vh !important; line-height: 1.2 !important; color: #dbe4f5 !important; white-space: normal; }'
+              - type: markdown
+                content: '# Jardin'
+                card_mod:
+                  style:
+                    ha-markdown $: 'h1 { font-size: 7vh !important; line-height: 1.05 !important; margin: 0 !important; font-weight: 700 !important; color: #fff !important; white-space: nowrap; }'
+                    .: 'ha-card { background: none !important; border: none !important; box-shadow: none !important; height: 14vh !important; margin: 10vh 1.5vw 0 0 !important; padding: 0 !important; display: flex; align-items: center; justify-content: flex-end; } ha-markdown { padding: 0 !important; }'
+          - type: picture-entity
+            entity: camera.jardin
+            camera_image: camera.jardin_sd_stream
+            camera_view: live
+            show_name: false
+            show_state: false
+            tap_action:
+              action: none
+            hold_action:
+              action: none
+            fit_mode: cover
+            card_mod:
+              style: 'ha-card { height: 70vh !important; margin: 0 1.5vw !important; border-radius: 4vh !important; overflow: hidden !important; border: none !important; background: #0b1020 !important; } hui-image { height: 100% !important; }'
+  - title: Caméras
+    path: cameras
+    type: panel
+    background: 'radial-gradient(circle at 85% 0%, #24457f 0%, #131f42 45%, #080c1c 100%)'
+    cards:
+      - type: vertical-stack
+        cards:
+          - type: horizontal-stack
+            cards:
+              - type: custom:mushroom-template-card
+                primary: Retour
+                secondary: ''
+                icon: mdi:arrow-left
+                color: white
+                multiline_secondary: true
+                tap_action:
+                  action: navigate
+                  navigation_path: /nspanel-mural/accueil
+                hold_action:
+                  action: none
+                double_tap_action:
+                  action: none
+                card_mod:
+                  style: 'ha-card { box-shadow: none !important; color: #fff !important; --primary-text-color: #fff; --secondary-text-color: #c9d4ea; box-sizing: border-box; overflow: hidden !important; border-radius: 4vh !important; display: flex; flex-direction: column; justify-content: center; height: 14vh !important; margin: 10vh 0 0 1.5vw !important; background: rgba(255,255,255,0.08) !important; border: 1px solid rgba(255,255,255,0.14) !important; } .content { justify-content: flex-start !important; } ha-tile-icon { --tile-icon-size: 9vh; --mdc-icon-size: 6vh; } [slot="primary"] { font-size: 6vh !important; line-height: 1.1 !important; font-weight: 600 !important; color: #fff !important; } [slot="secondary"] { font-size: 4vh !important; line-height: 1.2 !important; color: #dbe4f5 !important; white-space: normal; }'
+              - type: markdown
+                content: '# Caméras'
+                card_mod:
+                  style:
+                    ha-markdown $: 'h1 { font-size: 7vh !important; line-height: 1.05 !important; margin: 0 !important; font-weight: 700 !important; color: #fff !important; white-space: nowrap; }'
+                    .: 'ha-card { background: none !important; border: none !important; box-shadow: none !important; height: 14vh !important; margin: 10vh 1.5vw 0 0 !important; padding: 0 !important; display: flex; align-items: center; justify-content: flex-end; } ha-markdown { padding: 0 !important; }'
+          - type: horizontal-stack
+            cards:
+              - type: picture-entity
+                entity: camera.entree_sonnette
+                camera_image: camera.entree_sonnette
+                camera_view: auto
+                name: Sonnette
+                show_name: true
+                show_state: false
+                fit_mode: cover
+                tap_action:
+                  action: navigate
+                  navigation_path: /nspanel-mural/cam-sonnette
+                hold_action:
+                  action: none
+                card_mod:
+                  style: 'ha-card { height: 34.4vh !important; margin: 0 0 0 1.5vw !important; border-radius: 4vh !important; overflow: hidden !important; border: none !important; background: #0b1020 !important; } hui-image { height: 100% !important; } .footer { font-size: 4.4vh !important; line-height: 1.2 !important; padding: 1.2vh 2vw !important; font-weight: 600; }'
+              - type: picture-entity
+                entity: camera.entree
+                camera_image: camera.entree
+                camera_view: auto
+                name: Entrée
+                show_name: true
+                show_state: false
+                fit_mode: cover
+                tap_action:
+                  action: navigate
+                  navigation_path: /nspanel-mural/cam-entree
+                hold_action:
+                  action: none
+                card_mod:
+                  style: 'ha-card { height: 34.4vh !important; margin: 0 1.5vw 0 0 !important; border-radius: 4vh !important; overflow: hidden !important; border: none !important; background: #0b1020 !important; } hui-image { height: 100% !important; } .footer { font-size: 4.4vh !important; line-height: 1.2 !important; padding: 1.2vh 2vw !important; font-weight: 600; }'
+          - type: horizontal-stack
+            cards:
+              - type: picture-entity
+                entity: camera.jardin
+                camera_image: camera.jardin
+                camera_view: auto
+                name: Jardin
+                show_name: true
+                show_state: false
+                fit_mode: cover
+                tap_action:
+                  action: navigate
+                  navigation_path: /nspanel-mural/jardin
+                hold_action:
+                  action: none
+                card_mod:
+                  style: 'ha-card { height: 34.4vh !important; margin: 0 0 0 1.5vw !important; border-radius: 4vh !important; overflow: hidden !important; border: none !important; background: #0b1020 !important; } hui-image { height: 100% !important; } .footer { font-size: 4.4vh !important; line-height: 1.2 !important; padding: 1.2vh 2vw !important; font-weight: 600; }'
+              - type: picture-entity
+                entity: camera.bureau
+                camera_image: camera.bureau
+                camera_view: auto
+                name: Bureau
+                show_name: true
+                show_state: false
+                fit_mode: cover
+                tap_action:
+                  action: navigate
+                  navigation_path: /nspanel-mural/cam-bureau
+                hold_action:
+                  action: none
+                card_mod:
+                  style: 'ha-card { height: 34.4vh !important; margin: 0 0 0 0 !important; border-radius: 4vh !important; overflow: hidden !important; border: none !important; background: #0b1020 !important; } hui-image { height: 100% !important; } .footer { font-size: 4.4vh !important; line-height: 1.2 !important; padding: 1.2vh 2vw !important; font-weight: 600; }'
+              - type: picture-entity
+                entity: camera.imprimante_3d
+                camera_image: camera.imprimante_3d
+                camera_view: auto
+                name: Imprimante
+                show_name: true
+                show_state: false
+                fit_mode: cover
+                tap_action:
+                  action: navigate
+                  navigation_path: /nspanel-mural/cam-imprimante
+                hold_action:
+                  action: none
+                card_mod:
+                  style: 'ha-card { height: 34.4vh !important; margin: 0 1.5vw 0 0 !important; border-radius: 4vh !important; overflow: hidden !important; border: none !important; background: #0b1020 !important; } hui-image { height: 100% !important; } .footer { font-size: 4.4vh !important; line-height: 1.2 !important; padding: 1.2vh 2vw !important; font-weight: 600; }'
+  - title: Entrée
+    path: cam-entree
+    type: panel
+    background: 'radial-gradient(circle at 85% 0%, #24457f 0%, #131f42 45%, #080c1c 100%)'
+    cards:
+      - type: vertical-stack
+        cards:
+          - type: horizontal-stack
+            cards:
+              - type: custom:mushroom-template-card
+                primary: Retour
+                secondary: ''
+                icon: mdi:arrow-left
+                color: white
+                multiline_secondary: true
+                tap_action:
+                  action: navigate
+                  navigation_path: /nspanel-mural/cameras
+                hold_action:
+                  action: none
+                double_tap_action:
+                  action: none
+                card_mod:
+                  style: 'ha-card { box-shadow: none !important; color: #fff !important; --primary-text-color: #fff; --secondary-text-color: #c9d4ea; box-sizing: border-box; overflow: hidden !important; border-radius: 4vh !important; display: flex; flex-direction: column; justify-content: center; height: 14vh !important; margin: 10vh 0 0 1.5vw !important; background: rgba(255,255,255,0.08) !important; border: 1px solid rgba(255,255,255,0.14) !important; } .content { justify-content: flex-start !important; } ha-tile-icon { --tile-icon-size: 9vh; --mdc-icon-size: 6vh; } [slot="primary"] { font-size: 6vh !important; line-height: 1.1 !important; font-weight: 600 !important; color: #fff !important; } [slot="secondary"] { font-size: 4vh !important; line-height: 1.2 !important; color: #dbe4f5 !important; white-space: normal; }'
+              - type: markdown
+                content: '# Entrée'
+                card_mod:
+                  style:
+                    ha-markdown $: 'h1 { font-size: 7vh !important; line-height: 1.05 !important; margin: 0 !important; font-weight: 700 !important; color: #fff !important; white-space: nowrap; }'
+                    .: 'ha-card { background: none !important; border: none !important; box-shadow: none !important; height: 14vh !important; margin: 10vh 1.5vw 0 0 !important; padding: 0 !important; display: flex; align-items: center; justify-content: flex-end; } ha-markdown { padding: 0 !important; }'
+          - type: picture-entity
+            entity: camera.entree
+            camera_image: camera.entree
+            camera_view: live
+            show_name: false
+            show_state: false
+            tap_action:
+              action: none
+            hold_action:
+              action: none
+            fit_mode: cover
+            card_mod:
+              style: 'ha-card { height: 70vh !important; margin: 0 1.5vw !important; border-radius: 4vh !important; overflow: hidden !important; border: none !important; background: #0b1020 !important; } hui-image { height: 100% !important; }'
+  - title: Bureau
+    path: cam-bureau
+    type: panel
+    background: 'radial-gradient(circle at 85% 0%, #24457f 0%, #131f42 45%, #080c1c 100%)'
+    cards:
+      - type: vertical-stack
+        cards:
+          - type: horizontal-stack
+            cards:
+              - type: custom:mushroom-template-card
+                primary: Retour
+                secondary: ''
+                icon: mdi:arrow-left
+                color: white
+                multiline_secondary: true
+                tap_action:
+                  action: navigate
+                  navigation_path: /nspanel-mural/cameras
+                hold_action:
+                  action: none
+                double_tap_action:
+                  action: none
+                card_mod:
+                  style: 'ha-card { box-shadow: none !important; color: #fff !important; --primary-text-color: #fff; --secondary-text-color: #c9d4ea; box-sizing: border-box; overflow: hidden !important; border-radius: 4vh !important; display: flex; flex-direction: column; justify-content: center; height: 14vh !important; margin: 10vh 0 0 1.5vw !important; background: rgba(255,255,255,0.08) !important; border: 1px solid rgba(255,255,255,0.14) !important; } .content { justify-content: flex-start !important; } ha-tile-icon { --tile-icon-size: 9vh; --mdc-icon-size: 6vh; } [slot="primary"] { font-size: 6vh !important; line-height: 1.1 !important; font-weight: 600 !important; color: #fff !important; } [slot="secondary"] { font-size: 4vh !important; line-height: 1.2 !important; color: #dbe4f5 !important; white-space: normal; }'
+              - type: markdown
+                content: '# Bureau'
+                card_mod:
+                  style:
+                    ha-markdown $: 'h1 { font-size: 7vh !important; line-height: 1.05 !important; margin: 0 !important; font-weight: 700 !important; color: #fff !important; white-space: nowrap; }'
+                    .: 'ha-card { background: none !important; border: none !important; box-shadow: none !important; height: 14vh !important; margin: 10vh 1.5vw 0 0 !important; padding: 0 !important; display: flex; align-items: center; justify-content: flex-end; } ha-markdown { padding: 0 !important; }'
+          - type: picture-entity
+            entity: camera.bureau
+            camera_image: camera.bureau
+            camera_view: live
+            show_name: false
+            show_state: false
+            tap_action:
+              action: none
+            hold_action:
+              action: none
+            fit_mode: cover
+            card_mod:
+              style: 'ha-card { height: 70vh !important; margin: 0 1.5vw !important; border-radius: 4vh !important; overflow: hidden !important; border: none !important; background: #0b1020 !important; } hui-image { height: 100% !important; }'
+  - title: Imprimante
+    path: cam-imprimante
+    type: panel
+    background: 'radial-gradient(circle at 85% 0%, #24457f 0%, #131f42 45%, #080c1c 100%)'
+    cards:
+      - type: vertical-stack
+        cards:
+          - type: horizontal-stack
+            cards:
+              - type: custom:mushroom-template-card
+                primary: Retour
+                secondary: ''
+                icon: mdi:arrow-left
+                color: white
+                multiline_secondary: true
+                tap_action:
+                  action: navigate
+                  navigation_path: /nspanel-mural/cameras
+                hold_action:
+                  action: none
+                double_tap_action:
+                  action: none
+                card_mod:
+                  style: 'ha-card { box-shadow: none !important; color: #fff !important; --primary-text-color: #fff; --secondary-text-color: #c9d4ea; box-sizing: border-box; overflow: hidden !important; border-radius: 4vh !important; display: flex; flex-direction: column; justify-content: center; height: 14vh !important; margin: 10vh 0 0 1.5vw !important; background: rgba(255,255,255,0.08) !important; border: 1px solid rgba(255,255,255,0.14) !important; } .content { justify-content: flex-start !important; } ha-tile-icon { --tile-icon-size: 9vh; --mdc-icon-size: 6vh; } [slot="primary"] { font-size: 6vh !important; line-height: 1.1 !important; font-weight: 600 !important; color: #fff !important; } [slot="secondary"] { font-size: 4vh !important; line-height: 1.2 !important; color: #dbe4f5 !important; white-space: normal; }'
+              - type: markdown
+                content: '# Imprimante'
+                card_mod:
+                  style:
+                    ha-markdown $: 'h1 { font-size: 7vh !important; line-height: 1.05 !important; margin: 0 !important; font-weight: 700 !important; color: #fff !important; white-space: nowrap; }'
+                    .: 'ha-card { background: none !important; border: none !important; box-shadow: none !important; height: 14vh !important; margin: 10vh 1.5vw 0 0 !important; padding: 0 !important; display: flex; align-items: center; justify-content: flex-end; } ha-markdown { padding: 0 !important; }'
+          - type: picture-entity
+            entity: camera.imprimante_3d
+            camera_image: camera.imprimante_3d
+            camera_view: live
+            show_name: false
+            show_state: false
+            tap_action:
+              action: none
+            hold_action:
+              action: none
+            fit_mode: cover
+            card_mod:
+              style: 'ha-card { height: 70vh !important; margin: 0 1.5vw !important; border-radius: 4vh !important; overflow: hidden !important; border: none !important; background: #0b1020 !important; } hui-image { height: 100% !important; }'
+  - title: Sonnette
+    path: cam-sonnette
+    type: panel
+    background: 'radial-gradient(circle at 85% 0%, #24457f 0%, #131f42 45%, #080c1c 100%)'
+    cards:
+      - type: vertical-stack
+        cards:
+          - type: horizontal-stack
+            cards:
+              - type: custom:mushroom-template-card
+                primary: Retour
+                secondary: ''
+                icon: mdi:arrow-left
+                color: white
+                multiline_secondary: true
+                tap_action:
+                  action: navigate
+                  navigation_path: /nspanel-mural/cameras
+                hold_action:
+                  action: none
+                double_tap_action:
+                  action: none
+                card_mod:
+                  style: 'ha-card { box-shadow: none !important; color: #fff !important; --primary-text-color: #fff; --secondary-text-color: #c9d4ea; box-sizing: border-box; overflow: hidden !important; border-radius: 4vh !important; display: flex; flex-direction: column; justify-content: center; height: 14vh !important; margin: 10vh 0 0 1.5vw !important; background: rgba(255,255,255,0.08) !important; border: 1px solid rgba(255,255,255,0.14) !important; } .content { justify-content: flex-start !important; } ha-tile-icon { --tile-icon-size: 9vh; --mdc-icon-size: 6vh; } [slot="primary"] { font-size: 6vh !important; line-height: 1.1 !important; font-weight: 600 !important; color: #fff !important; } [slot="secondary"] { font-size: 4vh !important; line-height: 1.2 !important; color: #dbe4f5 !important; white-space: normal; }'
+              - type: markdown
+                content: '# Sonnette'
+                card_mod:
+                  style:
+                    ha-markdown $: 'h1 { font-size: 7vh !important; line-height: 1.05 !important; margin: 0 !important; font-weight: 700 !important; color: #fff !important; white-space: nowrap; }'
+                    .: 'ha-card { background: none !important; border: none !important; box-shadow: none !important; height: 14vh !important; margin: 10vh 1.5vw 0 0 !important; padding: 0 !important; display: flex; align-items: center; justify-content: flex-end; } ha-markdown { padding: 0 !important; }'
+          - type: picture-entity
+            entity: camera.entree_sonnette
+            camera_image: camera.entree_sonnette
+            camera_view: live
+            show_name: false
+            show_state: false
+            tap_action:
+              action: none
+            hold_action:
+              action: none
+            fit_mode: contain
+            card_mod:
+              style:
+                .: 'ha-card { height: 72vh !important; margin: 0 !important; border: none !important; border-radius: 0 !important; overflow: hidden !important; background: #080c1c !important; --card-background-color: #080c1c; --secondary-background-color: #080c1c; --primary-background-color: #080c1c; border-radius: 4vh !important; } hui-image { display: block; height: 100% !important; }'
+                hui-image $: '.container, div, ha-camera-stream { height: 100% !important; background-color: #080c1c !important; }'
+                hui-image $ ha-camera-stream $: 'ha-web-rtc-player, ha-hls-player, img { display: block; height: 100% !important; width: 100% !important; object-fit: contain !important; object-position: left center !important; }'
+                hui-image $ ha-camera-stream $ ha-web-rtc-player $: 'video { width: 100% !important; height: 100% !important; max-height: 72vh !important; object-fit: contain !important; object-position: center center !important; background: #080c1c; }'
