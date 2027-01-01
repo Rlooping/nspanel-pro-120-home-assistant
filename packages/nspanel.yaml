@@ -1,0 +1,313 @@
+# Paquet Home Assistant : capteurs, compteurs, automatisations et scripts de l'écran
+# À copier dans config/packages/nspanel.yaml
+input_boolean:
+  nspanel_sonnette:
+    name: NSPanel Sonnette
+    icon: mdi:doorbell-video
+  nspanel_reveil:
+    name: NSPanel Reveil
+    icon: mdi:gesture-tap
+input_number:
+  nspanel_abonnement_edf:
+    name: NSPanel abonnement EDF
+    min: 0
+    max: 100
+    step: 0.01
+    mode: box
+    unit_of_measurement: €
+    icon: mdi:file-document-outline
+schedule:
+  nspanel_nuit:
+    name: NSPanel Nuit
+    icon: mdi:weather-night
+    monday:
+      - from: 00:00:00
+        to: 07:00:00
+      - from: '23:00:00'
+        to: '24:00:00'
+    tuesday:
+      - from: 00:00:00
+        to: 07:00:00
+      - from: '23:00:00'
+        to: '24:00:00'
+    wednesday:
+      - from: 00:00:00
+        to: 07:00:00
+      - from: '23:00:00'
+        to: '24:00:00'
+    thursday:
+      - from: 00:00:00
+        to: 07:00:00
+      - from: '23:00:00'
+        to: '24:00:00'
+    friday:
+      - from: 00:00:00
+        to: 07:00:00
+      - from: '23:00:00'
+        to: '24:00:00'
+    saturday:
+      - from: 00:00:00
+        to: 07:00:00
+      - from: '23:00:00'
+        to: '24:00:00'
+    sunday:
+      - from: 00:00:00
+        to: 07:00:00
+      - from: '23:00:00'
+        to: '24:00:00'
+template:
+  - sensor:
+      - name: Économie batterie instantanée
+        unique_id: nspanel_tpl_economie_batterie_instantanee
+        unit_of_measurement: €/h
+        state_class: measurement
+        state: '{% set p = states(''sensor.prix_tempo_reel'') | float(0) %}{% set manuel = is_state(''select.zendure_manager_operation'',''manual'') %}{% set sortie = states(''sensor.solarflow_2400_ac_output_home_power'') | float(0) %}{% set entree = states(''sensor.solarflow_2400_ac_grid_input_power'') | float(0) %}{% set cout = entree if manuel else 0 %}{{ ((sortie - cout) / 1000 * p) | round(4) }}'
+      - name: Économie solaire instantanée
+        unique_id: nspanel_tpl_economie_solaire_instantanee
+        unit_of_measurement: €/h
+        state_class: measurement
+        state: '{% set p = states(''sensor.prix_tempo_reel'') | float(0) %}{% set manuel = is_state(''select.zendure_manager_operation'',''manual'') %}{% set prod = states(''sensor.solaire_puissance'') | float(0) %}{% set reseau = states(''sensor.reseau_puissance'') | float(0) %}{% set export = [0, -reseau] | max %}{% set vers_batterie = 0 if manuel else states(''sensor.solarflow_2400_ac_grid_input_power'') | float(0) %}{% set direct = [0, prod - export - vers_batterie] | max %}{{ (direct / 1000 * p) | round(4) }}'
+      - name: Économie Tempo vs Base instantanée
+        unique_id: nspanel_tpl_economie_tempo_vs_base_instantanee
+        unit_of_measurement: €/h
+        state_class: measurement
+        state: '{% set p = states(''sensor.prix_tempo_reel'') | float(0) %}{% set base = states(''sensor.tarif_edf_base_9kva_tarif_base_ttc'') | float(0) %}{% set achat = [0, states(''sensor.reseau_puissance'') | float(0)] | max %}{{ (achat / 1000 * (base - p)) | round(4) }}'
+      - name: Économies du mois
+        unique_id: nspanel_tpl_economies_du_mois
+        unit_of_measurement: €
+        device_class: monetary
+        state_class: total
+        state: '{{ ([''sensor.economie_batterie_du_mois'',''sensor.economie_solaire_du_mois'',''sensor.economie_tempo_vs_base_du_mois''] | map(''states'') | map(''float'', 0) | sum) | round(2) }}'
+      - name: Prix Tempo réel
+        unique_id: nspanel_tpl_prix_tempo_reel
+        unit_of_measurement: EUR/kWh
+        state_class: measurement
+        state: '{% set c = states(''sensor.rte_tempo_couleur_actuelle'') | lower | trim %}{% set hc = states(''binary_sensor.rte_tempo_heures_creuses'') %}{% set t = ''creuses'' if hc == ''on'' else ''pleines'' %}{% set v = states(''sensor.tarif_'' ~ c ~ ''_tempo_heures_'' ~ t ~ ''_ttc'') if c in [''bleu'',''blanc'',''rouge''] and hc in [''on'',''off''] else ''unknown'' %}{{ v if is_number(v) else states(''sensor.tarif_actuel_tempo_9kva_ttc'') }}'
+      - name: NSPanel cout voiture instantane
+        unique_id: nspanel_tpl_nspanel_cout_voiture_instantane
+        unit_of_measurement: €/h
+        state_class: measurement
+        state: '{{ ([states(''sensor.voiture_puissance'') | float(0), 0] | max / 1000 * states(''sensor.prix_tempo_reel'') | float(0)) | round(5) }}'
+      - name: NSPanel cout EDF
+        unique_id: nspanel_tpl_nspanel_cout_edf
+        unit_of_measurement: €
+        state_class: total_increasing
+        state: '{{ states(''sensor.reseau_energie_cost'') | float | round(4) }}'
+sensor:
+  - platform: integration
+    name: Économie batterie cumulée
+    unique_id: nspanel_int_economie_batterie_cumulee
+    source: sensor.economie_batterie_instantanee
+    method: left
+    round: 4
+    unit_time: h
+    max_sub_interval:
+      hours: 0
+      minutes: 5
+      seconds: 0
+  - platform: integration
+    name: Économie solaire cumulée
+    unique_id: nspanel_int_economie_solaire_cumulee
+    source: sensor.economie_solaire_instantanee
+    method: left
+    round: 4
+    unit_time: h
+    max_sub_interval:
+      hours: 0
+      minutes: 5
+      seconds: 0
+  - platform: integration
+    name: Économie Tempo vs Base cumulée
+    unique_id: nspanel_int_economie_tempo_vs_base_cumulee
+    source: sensor.economie_tempo_vs_base_instantanee
+    method: left
+    round: 4
+    unit_time: h
+    max_sub_interval:
+      hours: 0
+      minutes: 5
+      seconds: 0
+  - platform: integration
+    name: NSPanel cout voiture cumule
+    unique_id: nspanel_int_nspanel_cout_voiture_cumule
+    source: sensor.nspanel_cout_voiture_instantane
+    method: left
+    round: 4
+    unit_time: h
+    max_sub_interval:
+      hours: 0
+      minutes: 1
+      seconds: 0
+utility_meter:
+  economie_batterie_du_mois:
+    name: Économie batterie du mois
+    unique_id: nspanel_um_economie_batterie_du_mois
+    source: sensor.economie_batterie_cumulee
+    cycle: monthly
+    periodically_resetting: false
+    always_available: true
+  economie_solaire_du_mois:
+    name: Économie solaire du mois
+    unique_id: nspanel_um_economie_solaire_du_mois
+    source: sensor.economie_solaire_cumulee
+    cycle: monthly
+    periodically_resetting: false
+    always_available: true
+  economie_tempo_vs_base_du_mois:
+    name: Économie Tempo vs Base du mois
+    unique_id: nspanel_um_economie_tempo_vs_base_du_mois
+    source: sensor.economie_tempo_vs_base_cumulee
+    cycle: monthly
+    periodically_resetting: false
+    always_available: true
+  nspanel_jour_reseau:
+    name: NSPanel jour reseau
+    unique_id: nspanel_um_nspanel_jour_reseau
+    source: sensor.reseau_energie
+    cycle: daily
+    periodically_resetting: true
+    always_available: true
+  nspanel_jour_cout:
+    name: NSPanel jour cout
+    unique_id: nspanel_um_nspanel_jour_cout
+    source: sensor.reseau_energie_cost
+    cycle: daily
+    periodically_resetting: true
+    always_available: true
+  nspanel_jour_solaire:
+    name: NSPanel jour solaire
+    unique_id: nspanel_um_nspanel_jour_solaire
+    source: sensor.economie_solaire_cumulee
+    cycle: daily
+    periodically_resetting: true
+    always_available: true
+  nspanel_jour_cout_voiture:
+    name: NSPanel jour cout voiture
+    unique_id: nspanel_um_nspanel_jour_cout_voiture
+    source: sensor.nspanel_cout_voiture_cumule
+    cycle: daily
+    periodically_resetting: true
+    always_available: true
+  nspanel_jour_voiture:
+    name: NSPanel jour voiture
+    unique_id: nspanel_um_nspanel_jour_voiture
+    source: sensor.voiture_energie
+    cycle: daily
+    periodically_resetting: true
+    always_available: true
+  nspanel_mois_cout:
+    name: NSPanel mois cout
+    unique_id: nspanel_um_nspanel_mois_cout
+    source: sensor.reseau_energie_cost
+    cycle: monthly
+    periodically_resetting: true
+    always_available: true
+  nspanel_mois_cout_voiture:
+    name: NSPanel mois cout voiture
+    unique_id: nspanel_um_nspanel_mois_cout_voiture
+    source: sensor.nspanel_cout_voiture_cumule
+    cycle: monthly
+    periodically_resetting: true
+    always_available: true
+automation:
+  - id: nspanel_on_sonne
+    alias: NSPanel - On sonne
+    description: Affiche la sonnette sur l'écran mural pendant une minute.
+    triggers:
+      - trigger: state
+        entity_id: event.entree_sonnette_carillon
+        not_from:
+          - unavailable
+        not_to:
+          - unavailable
+          - unknown
+    conditions: []
+    actions:
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.nspanel_sonnette
+      - delay:
+          minutes: 1
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.nspanel_sonnette
+    mode: restart
+  - id: nspanel_fin_reveil
+    alias: NSPanel - Fin du réveil de nuit
+    description: Remet l'écran mural en mode nuit deux minutes après un appui.
+    triggers:
+      - trigger: state
+        entity_id: input_boolean.nspanel_reveil
+        to: 'on'
+        for:
+          minutes: 2
+    conditions: []
+    actions:
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.nspanel_reveil
+    mode: restart
+script:
+  nspanel_soiree:
+    alias: NSPanel - Soirée
+    icon: mdi:weather-sunset
+    mode: single
+    sequence:
+      - action: cover.close_cover
+        target:
+          entity_id:
+            - cover.volet_hall
+            - cover.volet_cuisine_rideau
+            - cover.volet_salon_rideau
+            - cover.volet_fixe_rideau
+        continue_on_error: true
+      - action: scene.turn_on
+        target:
+          entity_id:
+            - scene.salon_attenue
+            - scene.sejour_attenue
+        continue_on_error: true
+  nspanel_film:
+    alias: NSPanel - Film
+    icon: mdi:television
+    mode: single
+    sequence:
+      - action: remote.turn_on
+        target:
+          entity_id:
+            - remote.television
+        continue_on_error: true
+      - action: scene.turn_on
+        target:
+          entity_id:
+            - scene.salon_veilleuse
+            - scene.sejour_veilleuse
+        continue_on_error: true
+  nspanel_bonne_nuit:
+    alias: NSPanel - Bonne nuit
+    icon: mdi:weather-night
+    mode: single
+    sequence:
+      - action: cover.close_cover
+        target:
+          entity_id:
+            - cover.volet_hall
+            - cover.volet_cuisine_rideau
+            - cover.volet_salon_rideau
+            - cover.volet_fixe_rideau
+            - cover.volet_porte_vitree_rideau
+            - cover.chambre_rideau
+        continue_on_error: true
+      - action: light.turn_off
+        target:
+          entity_id:
+            - light.salon
+            - light.sejour
+            - light.salle_a_manger
+            - light.hall_2
+        continue_on_error: true
+      - action: remote.turn_off
+        target:
+          entity_id:
+            - remote.television
+        continue_on_error: true
